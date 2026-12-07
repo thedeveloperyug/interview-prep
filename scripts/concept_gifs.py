@@ -19,8 +19,11 @@ def export(path):
         raise ValueError(f"Missing animation frames in {path}")
     images = []
     for current in frames:
-        for frame in frames:
-            frame.set("opacity", "1" if frame is current else "0")
+        # Rasterize just the current frame; photo-based films have many intermediate positions.
+        for frame in list(root.findall(f"{SVG}g")):
+            root.remove(frame)
+        current.set("opacity", "1")
+        root.append(current)
         png = cairosvg.svg2png(bytestring=ET.tostring(root), output_width=660)
         with Image.open(BytesIO(png)) as image:
             background = Image.new("RGB", image.size, "#101c2b")
@@ -28,7 +31,7 @@ def export(path):
             background.paste(rgba, mask=rgba.getchannel("A"))
             images.append(background)
     images[0].save(path.with_suffix(".gif"), save_all=True, append_images=images[1:],
-                   duration=3000, loop=0, optimize=True)
+                   duration=[int(frame.get("data-duration", "3000")) for frame in frames], loop=0, optimize=True)
 
 
 if __name__ == "__main__":

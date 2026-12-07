@@ -29,6 +29,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/diagram-tools"
           "$RUNNER_TEMP/diagram-tools/bin/pip" install -r scripts/diagram-requirements.txt
           "$RUNNER_TEMP/diagram-tools/bin/python" scripts/concept_gifs.py
+      - name: Check concept selection and interview navigation in Chrome
+        run: |
+          "$RUNNER_TEMP/diagram-tools/bin/pip" install playwright==1.65.3
+          "$RUNNER_TEMP/diagram-tools/bin/python" scripts/check-concept-navigation.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

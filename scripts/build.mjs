@@ -1,9 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { lessons } from '../site/js/curriculum.mjs';
 
+import { conceptProgram, examples } from '../site/js/examples/index.mjs';
+import { questions } from '../site/js/interview.mjs';
 import { stories } from '../site/js/stories/index.mjs';
 import { checkPixelReplay } from './check-pixel-replay.mjs';
+import { hasFilm, filmSvg } from '../site/js/scene-films.mjs';
 import { conceptGraph } from '../site/js/concept-graph.mjs';
 import { purposes } from '../site/js/stories/purposes.mjs';
 import { boards } from '../site/js/stories/boards.mjs';
@@ -38,17 +41,37 @@ for (const topic of lessons) {
   }
   ids.add(topic.id);
   if (topic.track.id === 'cpp') verifyWalkthrough(topic);
+  if (examples[topic.id]?.length !== topic.concepts.length) throw new Error('Missing program: ' + topic.id);
   if (topic.concepts.length < 3 || topic.flow.length < 3 || !topic.code.includes('int main()')) {
     throw new Error(`Incomplete lesson: ${topic.id}`);
   }
 }
 
+const questionIds = new Set();
+for (const question of questions) {
+  const [lessonId, number] = question.path.split('/');
+  const lesson = lessons.find(item => item.id === lessonId && item.track.id === 'cpp');
+  if (!lesson || (number && !lesson.concepts[Number(number)-1]) || questionIds.has(question.id) || !question.answer.trim()) {
+    throw new Error('Invalid interview question or practice link: ' + question.id);
+  }
+  questionIds.add(question.id);
+}
+const programs = [...lessons];
+for (const topic of lessons) {
+  const sources = new Set();
+  for (const [i] of topic.concepts.entries()) {
+    const program = conceptProgram(topic, i);
+    if (sources.has(program.code)) throw new Error('Repeated concept program in ' + topic.id);
+    sources.add(program.code);
+    if (program !== topic) programs.push(program);
+  }
+}
 mkdirSync('.build', { recursive: true });
 const nativeOnly = process.argv.includes('--native-only');
 if (nativeOnly) {
   const source = '.build/check-example.cpp';
   const executable = '.build/check-example';
-  for (const topic of lessons) {
+  for (const topic of programs) {
     writeFileSync(source, topic.code + '\n');
     console.log(`Checking ${topic.id}`);
     run(process.env.CXX || 'g++', ['-Isite/lab', '-std=c++23', '-Wall', '-Wextra', '-pthread', source, '-o', executable]);
@@ -58,7 +81,7 @@ if (nativeOnly) {
     }
   }
   checkPixelReplay(lessons.find(topic => topic.id === 'threads'), process.env.CXX || 'g++');
-  console.log(`Verified ${lessons.length} individual example programs.`);
+  console.log(`Verified ${programs.length} individual example programs.`);
   process.exit(0);
 }
 
@@ -67,6 +90,13 @@ mkdirSync('dist/diagrams', { recursive: true });
 for (const [id, story] of Object.entries(stories)) {
   story.scenes.forEach((scene, i) => {
     const path = `dist/diagrams/${id}-${i+1}`;
+    if (hasFilm(id,i)) {
+      const graphic = filmSvg(id,i,scene,{animate:true,asset:name =>
+        'data:image/webp;base64,'+readFileSync('site/assets/'+name+'.webp').toString('base64')});
+      writeFileSync(path+'.svg',graphic);
+      writeFileSync(path+'-mobile.svg',graphic);
+      return;
+    }
     writeFileSync(path+'.svg', conceptGraph(scene, 0, true, false, boards[id][i]));
     writeFileSync(path+'-mobile.svg', conceptGraph(scene, 0, true, true, boards[id][i]));
   });
@@ -74,7 +104,7 @@ for (const [id, story] of Object.entries(stories)) {
 mkdirSync('dist/runner', { recursive: true });
 
 for (const [runner, threads] of [['single', false], ['threaded', true]]) {
-  const group = lessons.filter(topic => topic.threading === threads);
+  const group = programs.filter(topic => !topic.native && topic.threading === threads);
   const headers = new Set(['#include <cstdio>', '#include <string_view>']);
   const implementations = [];
   const commands = [];

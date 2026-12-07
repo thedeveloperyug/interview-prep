@@ -1,3 +1,4 @@
+import { handbookBoards } from '../handbook-labs.mjs';
 // Each row names the regions in a worked example. The following snapshots show
 // their contents at each narrated step. Semicolons separate items in one region.
 const board = (regions, ...frames) => ({
@@ -6,6 +7,7 @@ const board = (regions, ...frames) => ({
 });
 
 export const boards = {
+  ...handbookBoards,
   compilation: [
     board('screen.cpp|Headers|Translation unit', 'include map.hpp|map.hpp|', 'include map.hpp|guard: defined|map declaration', 'screen body|guard: defined|map declaration;screen body'),
     board('Source|Compiler|Assembler', 'km × 2||', '|load km;double value;store minutes|', '||route.o'),

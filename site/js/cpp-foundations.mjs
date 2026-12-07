@@ -61,7 +61,7 @@ int main() {
       ['Passing arguments', 'Pass by value to give the function its own parameter object, by reference (&) to work with the original, or by const reference to read the original without a copy through that parameter.'],
       ['Default arguments and overloads', 'Default arguments supply omitted trailing arguments. Overload resolution selects a candidate based on argument types and conversions. A return type alone does not distinguish overloads.'],
       ['inline and recursion', 'inline applies ODR rules that permit matching definitions across translation units. The optimizer decides whether to inline calls. Recursive functions need a base case and progress toward it.'],
-    ], ['Call', 'Bind arguments', 'Execute body', 'Return value'], example(['visualize.hpp', 'iostream'], `int factorial(int n) {
+    ], ['Call', 'Bind arguments', 'Execute body', 'Return value'], example(['visualize.hpp', 'iostream'], `inline int factorial(int n) {
     if (n <= 1) return 1;
     return n * factorial(n - 1);
 }

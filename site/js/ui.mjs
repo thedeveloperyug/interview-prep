@@ -54,6 +54,8 @@ export function highlight(source) {
 }
 
 export const visuals = {
+  scanner: {title:'Scan a shelf of parcels', summary:'Follow each iteration from the scale to the running total.', topic:'control-flow', concept:3, image:'parcel-station.webp', icon:'layers', color:'mint'},
+  printer: {title:'Inside a print queue', summary:'See which document reaches the tray next.', topic:'adapters', concept:2, image:'office-printer.webp', icon:'grid', color:'blue'},
   array: {
     title: 'Array memory', summary: 'Follow indexes to contiguous addresses.', topic: 'arrays', icon: 'grid', color: 'blue',
   },
@@ -61,7 +63,7 @@ export const visuals = {
     title: 'Stack & heap', summary: 'Trace object lifetime and ownership.', topic: 'memory-layout', concept: 2, icon: 'layers', color: 'mint',
   },
   threads: {
-    title: 'Inside a running process', summary: 'Follow two photo workers into shared memory.', topic: 'threads', icon: 'branch', color: 'violet',
+    title: 'Inside a running process', image:'earthrise.webp', summary: 'Follow two photo workers into shared memory.', topic: 'threads', icon: 'branch', color: 'violet',
   },
   vector: {
     title: 'Vector reallocation', summary: 'See what happens when capacity runs out.', topic: 'sequences', icon: 'boxes', color: 'blue',

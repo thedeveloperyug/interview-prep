@@ -1,4 +1,5 @@
 import { escape, icon } from './ui.mjs';
+import { hasFilm, filmSvg } from './scene-films.mjs';
 import { responsiveGraph } from './concept-graph.mjs';
 import { purposes } from './stories/purposes.mjs';
 import { stories } from './stories/index.mjs';
@@ -168,7 +169,7 @@ export function walkthroughMarkup(topic) {
       <button type="button" class="icon-button prev-walk" aria-label="Previous step">${icon('left', 16)}</button>
       <button type="button" class="icon-button next-walk" aria-label="Next step">${icon('arrow', 16)}</button>
       <span class="frame-count"></span></div>
-      <a class="save-concept" download>Download concept GIF</a><a class="gif-download" hidden download>Detailed walkthrough GIF</a><div class="frame-rail" aria-label="Walkthrough steps"></div>
+      <a class="guided-code-link">Edit this concept’s code</a><a class="save-concept" download>Download concept GIF</a><a class="gif-download" hidden download>Detailed walkthrough GIF</a><div class="frame-rail" aria-label="Walkthrough steps"></div>
     </div>
   </section>`;
 }
@@ -206,7 +207,9 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
     else if (topic.id === 'sequences' && concept === 0) diagram = vectorDiagram(index);
     else if (topic.id === 'memory-layout' && concept === 1) diagram = stackDiagram(index);
     else diagram = boardDiagram(model, index);
-    panel.querySelector('.step-graph').innerHTML = responsiveGraph(scene,index);
+    panel.querySelector('.step-graph').innerHTML = hasFilm(topic.id,concept)
+      ? filmSvg(topic.id,concept,scene,{step:index,animate:animate && !matchMedia('(prefers-reduced-motion: reduce)').matches,prefix:'guided-'+topic.id+'-'+concept+'-'+index})
+      : responsiveGraph(scene,index);
     panel.querySelector('.step-purpose').textContent = purposes[topic.id][concept];
     paintSnapshot(canvas, diagram, animate);
     if (coreSelect) {
@@ -227,6 +230,7 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
   function choose(i) {
     concept = i;
     onConceptChange(i);
+    panel.querySelector('.guided-code-link').href = '#/cpp/lesson/'+topic.id+'/'+(i+1)+'/code';
     panel.querySelector('.save-concept').href = './diagrams/'+topic.id+'-'+(i+1)+'.gif';
     const gif = gifScenes[topic.id];
     const download = panel.querySelector('.gif-download');

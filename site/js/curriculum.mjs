@@ -1,3 +1,4 @@
+import { handbookChapter } from './handbook-labs.mjs';
 import { chapter, lesson, example } from './curriculum-format.mjs';
 import { foundations } from './cpp-foundations.mjs';
 import { language } from './cpp-language.mjs';
@@ -80,7 +81,7 @@ const embedded = chapter('embedded-foundations', 'Embedded Systems Foundations',
 ]);
 
 export const tracks = [
-  { id: 'cpp', name: 'C++', title: 'C++ Interview Prep', icon: 'code', tag: 'SYSTEMS PROGRAMMING', chapters: [...foundations, ...language, ...library, ...systems], summary: 'Build your C++ fundamentals, understand what happens under the hood, and practice the concepts that come up in technical interviews.' },
+  { id: 'cpp', name: 'C++', title: 'C++ Interview Prep', icon: 'code', tag: 'SYSTEMS PROGRAMMING', chapters: [...foundations, ...language, ...library, ...systems, handbookChapter], summary: 'Build your C++ fundamentals, understand what happens under the hood, and practice the concepts that come up in technical interviews.' },
   { id: 'ai', name: 'AI / ML', title: 'AI / ML Interview Prep', icon: 'network', tag: 'MACHINE LEARNING', chapters: [ai], summary: 'Build an intuition for model training, data quality, and evaluation with small examples you can run.' },
   { id: 'embedded', name: 'Embedded Systems', title: 'Embedded Systems Prep', icon: 'chip', tag: 'HARDWARE & FIRMWARE', chapters: [embedded], summary: 'Trace how firmware talks to hardware, from GPIO and serial buses to interrupts and real-time work.' },
 ];

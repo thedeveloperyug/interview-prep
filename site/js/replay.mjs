@@ -1,3 +1,4 @@
+import { recordedIllustration } from './scene-films.mjs';
 import { escape, icon } from './ui.mjs';
 
 const colors = ['#f3bc78', '#8bbdff', '#bd9cf3', '#79dec8', '#efa0bd'];
@@ -242,7 +243,7 @@ function watchGraph(state, event) {
   return rows.join('');
 }
 
-export function mountReplay(host, records) {
+export function mountReplay(host, records, programId) {
   let frame = 0,
     timer;
   host.innerHTML = `<div class="replay-frame"></div><div class="replay-controls">
@@ -270,7 +271,7 @@ export function mountReplay(host, records) {
           (state.total > 32 ? '<small>First 32 pixel values shown.</small>' : '') +
           `<figure class="photo-preview"><canvas width="600" height="220" role="img" aria-label="Photo preview with the recorded brightness change applied to each band"></canvas>
       <figcaption>Each pixel’s change brightens one band of this photo. <a href="https://images.nasa.gov/details/as08-14-2383" target="_blank" rel="noreferrer">Earthrise · NASA</a></figcaption></figure>`
-        : watchGraph(state, event)) +
+        : recordedIllustration(programId,state,event) + watchGraph(state, event)) +
       `<div class="replay-caption" aria-live="off"><strong>${escape(title)}</strong><p>${escape(copy)}</p></div>`;
     if (state.photo) paintPhoto(view.querySelector('canvas'), state);
     range.value = frame;

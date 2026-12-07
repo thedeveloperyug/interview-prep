@@ -1,14 +1,20 @@
 import { tracks, lessons, lessonsFor } from './curriculum.mjs';
-import { escape, icon, visuals } from './ui.mjs';
+import { escape, highlight, icon, visuals } from './ui.mjs';
 
 import { stories } from './stories/index.mjs';
 import { mountWalkthrough, walkthroughMarkup } from './walkthrough.mjs';
 
 import { purposes } from './stories/purposes.mjs';
 import { boards } from './stories/boards.mjs';
+import { hasFilm, filmSvg } from './scene-films.mjs';
 import { responsiveGraph } from './concept-graph.mjs';
 import { playgroundMarkup, mountPlayground } from './playground.mjs';
 
+import { handbookNotes, chapterLinks } from './handbook-notes.mjs';
+import { conceptProgram } from './examples/index.mjs';
+import { interviewPage, mountInterview, questions } from './interview.mjs';
+
+let activeProgram;
 let playground;
 let walkthrough;
 const main = document.querySelector('#main');
@@ -45,14 +51,15 @@ function persist() {
 
 function readRoute() {
   const hash = location.hash;
-  const [name, subpage, id, conceptNumber] = hash.startsWith('#/') ? hash.slice(2).split('/') : [];
+  const [name, subpage, id, conceptNumber, pane] = hash.startsWith('#/') ? hash.slice(2).split('/') : [];
   if (name === 'lab' || name === 'progress') return { view: name, track: tracks[0] };
   const track = tracks.find(item => item.id === name) || tracks[0];
+  if (name === 'cpp' && subpage === 'interview') return {view:'interview',track,questionId:id};
   const topic = subpage === 'lesson' && findLesson(id);
   if (topic && topic.track === track) {
     const requested = Number(conceptNumber) - 1;
     const concept = Number.isInteger(requested) && requested >= 0 && requested < topic.concepts.length ? requested : 0;
-    return { view: 'lesson', track, topic, module: topic.module, concept, showCode: conceptNumber === 'code' };
+    return { view: 'lesson', track, topic, module: topic.module, concept, fullExample: conceptNumber === 'code', showCode: conceptNumber === 'code' || pane === 'code' };
   }
   const module = subpage === 'chapter' && track.chapters.find(item => item.id === id);
   if (module) return { view: 'chapter', track, module };
@@ -77,6 +84,7 @@ function renderSidebar() {
     <nav class="side-content">
       ${inCurriculum ? `
         <a class="back-track" href="${trackHref(track)}">${icon('left', 16)} ${track.name} overview</a>
+        ${track.id==='cpp' ? navItem('C++ Interview Preparation','help','#/cpp/interview',false) : ''}
         <div class="nav-heading">CURRICULUM</div>
         <div class="side-chapters">
           ${track.chapters.map((entry, index) => `
@@ -92,6 +100,7 @@ function renderSidebar() {
       ` : `
         <div class="nav-heading">WORKSPACE</div>
         ${navItem('Overview', 'home', '#/', view === 'overview' && !location.hash.startsWith('#/cpp') && track === tracks[0])}
+        ${navItem('C++ Interview Preparation', 'help', '#/cpp/interview', view === 'interview')}
         ${navItem('Visual Lab', 'flask', '#/lab', view === 'lab')}
         ${navItem('My Progress', 'chart', '#/progress', view === 'progress')}
         <div class="nav-heading tracks-label">TECH STACKS</div>
@@ -111,7 +120,7 @@ function breadcrumb() {
   const { view, track, module, topic } = current;
   const parts = [
     ['Workspace', '#/'],
-    [view === 'lab' ? 'Visual Lab' : view === 'progress' ? 'My Progress' : track.name, module ? trackHref(track) : null],
+    [view === 'interview' ? 'C++ Interview Preparation' : view === 'lab' ? 'Visual Lab' : view === 'progress' ? 'My Progress' : track.name, module ? trackHref(track) : null],
     ...(module ? [[topic ? module.title : 'Chapter ' + (track.chapters.indexOf(module) + 1), topic ? chapterHref(track, module) : null]] : []),
   ];
   return parts.map(([label, href], i) => `${i ? icon('onward', 13) : ''}${href ? `<a href="${href}">${label}</a>` : `<span>${label}</span>`}`).join('');
@@ -135,7 +144,7 @@ function progressRing(number) {
 
 function visualCard([key, visual]) {
   return `<a class="visual-card ${visual.color}" href="${topicHref(findLesson(visual.topic))}${visual.concept ? `/${visual.concept}` : ''}">
-    <div class="visual-img"><img src="./assets/${key}-preview.webp" width="660" height="266" alt="" loading="lazy"><span class="visual-badge">${icon(visual.icon, 16)}</span></div>
+    <div class="visual-img"><img src="./assets/${visual.image || key+'-preview.webp'}" width="660" height="266" alt="" loading="lazy"><span class="visual-badge">${icon(visual.icon, 16)}</span></div>
     <div class="visual-card-copy"><div><h3>${visual.title}</h3><p>${visual.summary}</p></div><span class="go">${icon('arrow', 18)}</span></div>
   </a>`;
 }
@@ -152,7 +161,7 @@ function chapterCard(track, module, index) {
 
 function labPage() {
   return `<div class="page"><div class="page-heading"><div><h1>Visual Lab</h1><p>Explore a worked example, then choose a concept to see how its state changes.</p></div></div>
-    <div class="visual-grid">${Object.entries(visuals).slice(0, 3).map(visualCard).join('')}</div>
+    <div class="visual-grid">${Object.entries(visuals).map(visualCard).join('')}</div>
     ${tracks[0].chapters.map(module => `<section class="dashboard-section"><div class="section-heading"><h2>${module.title}</h2></div>
       <div class="lab-directory">${module.lessons.map(item => `<a href="${topicHref(findLesson(item.id))}"><span><strong>${escape(item.title)}</strong><small>${escape(stories[item.id].title)}</small></span>${icon('onward', 15)}</a>`).join('')}</div></section>`).join('')}</div>`;
 }
@@ -163,7 +172,7 @@ function overview(track) {
   const last = findLesson(recent[track.id]);
   const unfinished = all.find(item => !completed.has(item.id)) || all[0];
   const next = last?.track === track && !completed.has(last.id) ? last : findLesson(unfinished.id);
-  const cppVisuals = Object.entries(visuals).slice(0, 3);
+  const cppVisuals = ['scanner','printer','threads'].map(key => [key,visuals[key]]);
   return `
     <div class="page dashboard">
       <div class="page-heading"><div><h1>Learning Tracks</h1><p>Study the concepts. Run the examples. Practice for the interview.</p></div><span class="page-context"><span></span> ${track.id === 'cpp' ? 'FULL CURRICULUM' : 'STARTER TRACK'}</span></div>
@@ -178,6 +187,7 @@ function overview(track) {
         <a class="hero-progress" href="#/progress">${progressRing(pct(done, all.length))}<span><strong>Your progress</strong><small>${done} of ${all.length} lessons</small></span></a>
       </section>
       ${track.id === 'cpp' ? `
+        <a class="interview-entry" href="#/cpp/interview"><span>${icon('help',22)} <strong>C++ Interview Preparation</strong></span><span>${questions.length} questions and answers ${icon('arrow',16)}</span></a>
         <section class="dashboard-section" aria-labelledby="lab-heading">
           <div class="section-heading"><div><h2 id="lab-heading">Visual Lab</h2><p>See what happens under the hood.</p></div><a class="secondary-link" href="#/lab">All visualizations ${icon('arrow', 16)}</a></div>
           <div class="visual-grid">${cppVisuals.map(visualCard).join('')}</div>
@@ -215,6 +225,7 @@ function lessonPage(topic) {
   const previous = sequence[position - 1];
   const after = sequence[position + 1];
   const story = stories[topic.id];
+  const reading = handbookNotes[topic.id];
   const introduction = `<div class="lesson-kicker"><span class="eyebrow">LESSON ${lessonNumber(topic)}</span>${difficulty(module.level)}</div>
     <h1>${topic.title}</h1><p class="lead">${escape(story?.setup || topic.intro)}</p>`;
   return `<div class="page lesson-page">
@@ -222,7 +233,8 @@ function lessonPage(topic) {
       <div class="jump-links"><a href="#example" data-anchor="example">${icon('code',15)} Edit &amp; run code</a>${story ? '<a href="#walkthrough" data-anchor="walkthrough">Guided animation</a>' : ''}<a href="#concepts" data-anchor="concepts">All concepts</a></div>
     </header>
     ${story ? walkthroughMarkup(topic) : diagram(topic)}
-    ${playgroundMarkup(topic, story)}
+    <div id="lesson-playground"></div>
+    ${reading ? `<aside class="handbook-note"><h2>From the C++ handbook</h2><p>${escape(reading[1])}</p><a href="https://github.com/thedeveloperyug/CPP-Notes/blob/ed82a3173bce66608df1f772e2b5d517a0c2ca3f/README.md#${chapterLinks[reading[0]]}">Read chapter ${reading[0]} in CPP-Notes ${icon('external',13)}</a></aside>` : ''}
     <div class="lesson-layout lesson-reading">
       <article class="lesson-copy">
         ${topic.id === 'threads' ? `<section class="thread-primer"><h2>What is a thread?</h2>
@@ -234,19 +246,22 @@ function lessonPage(topic) {
           ${topic.concepts.map(([name, explanation], i) => {
             const scene = story?.scenes[i];
             const asset = `./diagrams/${topic.id}-${i+1}.svg`;
-            return `<div class="concept"><h3>${escape(name)}</h3><p>${escape(explanation)}</p>
+            const source=conceptProgram(topic,i);
+            const exampleHref=topicHref(topic)+'/'+(i+1)+'/code';
+            return `<div class="concept"><h3><a data-code-route href="${exampleHref}">${escape(name)}</a></h3><p>${escape(explanation)}</p>
+              <div class="concept-code-links"><a class="open-example" data-code-route href="${exampleHref}">${icon('code',15)} Edit &amp; run this concept</a></div>
+              <details class="inline-source"><summary>Show C++ code</summary><pre><code>${highlight(source.code)}</code></pre></details>
               ${scene ? `<p class="use-case"><strong>Why use it?</strong> ${escape(purposes[topic.id][i])}</p>
                 <figure class="concept-figure"><figcaption>${escape(scene.title)}</figcaption>
-                  <div class="graph-poster">${responsiveGraph(scene,0,boards[topic.id][i])}</div><img data-src="${asset}" hidden alt="Animated steps for ${escape(scene.title)}"/>
-                  <div class="figure-actions"><button type="button" class="preview-motion" aria-pressed="false">Play diagram</button><a href="${asset.replace('.svg','.gif')}" download>Download GIF</a></div></figure>
+                  <div class="graph-poster">${hasFilm(topic.id,i) ? filmSvg(topic.id,i,scene,{step:0,prefix:'card-'+topic.id+'-'+i}) : responsiveGraph(scene,0,boards[topic.id][i])}</div><img data-src="${asset}" hidden alt="Animated steps for ${escape(scene.title)}"/>
+                  <div class="figure-actions"><button type="button" class="preview-motion" aria-pressed="false">Play animation</button><a href="${asset.replace('.svg','.gif')}" download>Download GIF</a></div></figure>
                 <details class="worked-example"><summary>${escape(scene.title)}</summary><ol>${scene.steps.map(([action, value, text]) => `<li><strong>${escape(action)}</strong> <code>${escape(value)}</code><p>${escape(text)}</p></li>`).join('')}</ol></details>
                 <button type="button" class="watch-link" data-watch="${i}">${icon('play', 14)} Watch this example</button>` : ''}
             </div>`;
           }).join('')}
         </section>
-        <section class="practice" id="practice"><div class="practice-label">${icon('help', 19)} Interview question</div><h2>${topic.question}</h2>
-          <details><summary>Reveal answer ${icon('down', 15)}</summary><p>${topic.answer}</p></details>
-        </section>
+        ${track.id === 'cpp' ? `<a class="interview-entry" href="#/cpp/interview/lesson-${topic.id}"><span>${icon('help',18)} Practice this lesson’s interview question</span>${icon('arrow',16)}</a>` :
+          `<section class="practice" id="practice"><div class="practice-label">Interview question</div><h2>${escape(topic.question)}</h2><details><summary>Reveal answer</summary><p>${escape(topic.answer)}</p></details></section>`}
         ${topic.id === 'threads' ? '<p class="thread-sources">Further reading · <a href="https://man7.org/linux/man-pages/man7/pthreads.7.html">Linux thread memory</a> · <a href="https://eel.is/c++draft/thread.thread.member">C++ join semantics</a></p>' : ''}
         <div class="lesson-navigation">
           <button class="button primary complete-button" type="button" aria-pressed="${completed.has(topic.id)}">${icon('check', 18)}<span>${completed.has(topic.id) ? 'Completed' : 'Mark complete'}</span></button>
@@ -273,11 +288,36 @@ function progress() {
   </div>`;
 }
 
+function showProgram(topic, index) {
+  playground?.destroy();
+  const program = index < 0 ? topic : conceptProgram(topic,index);
+  activeProgram = program;
+  const host = main.querySelector('#lesson-playground');
+  const title = index < 0 ? topic.title : topic.concepts[index][0];
+  host.innerHTML = playgroundMarkup(program,stories[topic.id], { topic,index,title });
+  playground = mountPlayground(host.querySelector('#example'),program);
+  host.querySelector('.example-select').onchange = event => {
+    const next = Number(event.target.value);
+    navigateToCode(topic,next);
+  };
+}
+
+function codeHref(topic,index) {
+  return topicHref(topic) + (index < 0 ? '' : '/' + (index+1)) + '/code';
+}
+
+function navigateToCode(topic,index) {
+  const href=codeHref(topic,index);
+  if (location.hash !== href) location.hash=href;
+  else main.querySelector('#example')?.scrollIntoView();
+}
+
 function render({ focus = false } = {}) {
   walkthrough?.destroy();
   walkthrough = undefined;
   playground?.destroy();
   playground=undefined;
+  activeProgram=undefined;
   current = readRoute();
   if (current.topic) {
     recent[current.track.id] = current.topic.id;
@@ -287,26 +327,31 @@ function render({ focus = false } = {}) {
   renderTopbar();
   switch (current.view) {
     case 'lesson': main.innerHTML = lessonPage(current.topic); break;
+    case 'interview': main.innerHTML=interviewPage(); break;
     case 'chapter': main.innerHTML = chapterPage(current.track, current.module); break;
     case 'progress': main.innerHTML = progress(); break;
     case 'lab': main.innerHTML = labPage(); break;
     case 'missing': main.innerHTML = '<div class="page"><h1>Lesson unavailable</h1><p>Find the topic in the curriculum.</p><a class="button primary" href="#/">Open overview</a></div>'; break;
     default: main.innerHTML = overview(current.track);
   }
-  if (current.topic) playground=mountPlayground(main.querySelector('#example'),current.topic);
+  if (current.topic) showProgram(current.topic,current.fullExample ? -1 : current.concept);
   if (current.topic && stories[current.topic.id]) {
-    let preserveCodeLink = current.showCode;
+    let initializing = true;
     walkthrough = mountWalkthrough(main.querySelector('#walkthrough'), current.topic, current.concept, index => {
-      if (preserveCodeLink) { preserveCodeLink = false; return; }
-      const href = topicHref(current.topic) + (index ? '/' + (index + 1) : '');
-      if (location.hash !== href) history.replaceState(null, '', href);
+      if (initializing) return;
+      current.concept=index;
+      current.fullExample=false;
+      showProgram(current.topic,index);
+      history.replaceState(null,'',topicHref(current.topic)+'/'+(index+1));
     });
+    initializing = false;
   }
-  document.title = `${current.topic?.title || current.module?.title || ({ lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
+  document.title = `${current.topic?.title || current.module?.title || ({ interview: 'C++ Interview Preparation', lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
   setMenu(false);
   if (current.showCode) main.querySelector('#example').scrollIntoView({ block:'start' });
   else window.scrollTo(0, 0);
-  if (focus) main.focus({ preventScroll: true });
+  if (current.view === 'interview') mountInterview(main,current.questionId);
+  if (focus) (current.showCode ? main.querySelector('#example') : main).focus({preventScroll:true});
 }
 
 function setMenu(open) {
@@ -334,9 +379,19 @@ function renderResults() {
     const score = terms.reduce((sum, term) => sum + (title.includes(term) ? 10 : names.includes(term) ? 4 : 1), 0);
     return { topic, score };
   }).filter(Boolean).sort((first, second) => second.score - first.score);
-  results.innerHTML = matched.length ? matched.slice(0, 12).map(({ topic }) =>
-    `<li><a href="${topicHref(topic)}"><span>${icon(topic.track.icon, 18)}</span><span><strong>${topic.title}</strong><small>${topic.track.name} / ${topic.module.title}</small></span>${icon('onward', 16)}</a></li>`).join('') :
-    '<li class="empty-results">No matching lessons.</li>';
+  const entries=matched.slice(0,10).map(({topic})=>{
+    const index=terms.length ? topic.concepts.findIndex(([name])=>terms.every(term=>name.toLowerCase().includes(term))) : -1;
+    return { title:index<0?topic.title:topic.concepts[index][0], detail:topic.track.name+' / '+(index<0?topic.module.title:topic.title),
+      href:index<0?topicHref(topic):codeHref(topic,index), icon:topic.track.icon };
+  });
+  if(terms.length) {
+    if(terms.every(term=>'c++ interview preparation questions answers'.includes(term)))
+      entries.unshift({title:'C++ Interview Preparation',detail:'Question bank',href:'#/cpp/interview',icon:'help'});
+    for(const q of questions.filter(q=>terms.every(term=>q.question.toLowerCase().includes(term))).slice(0,3))
+      entries.push({title:q.question,detail:'Interview preparation / '+q.group,href:'#/cpp/interview/'+q.id,icon:'help'});
+  }
+  results.innerHTML=entries.map(item=>`<li><a href="${item.href}"><span>${icon(item.icon,18)}</span><span><strong>${escape(item.title)}</strong><small>${escape(item.detail)}</small></span>${icon('onward',16)}</a></li>`).join('') ||
+    '<li class="empty-results">No matching lessons or questions.</li>';
 }
 
 
@@ -388,10 +443,16 @@ document.addEventListener('click', async event => {
     main.focus();
     main.scrollIntoView();
   }
+  const codeLink = event.target.closest('a[data-code-route],a.guided-code-link');
+  if (codeLink && codeLink.hash === location.hash) {
+    event.preventDefault();
+    main.querySelector('#example')?.focus({preventScroll:true});
+    main.querySelector('#example')?.scrollIntoView({block:'start'});
+  }
   const anchor = event.target.closest('[data-anchor]');
   if (anchor) {
     event.preventDefault();
-    if (current.topic && anchor.dataset.anchor === 'example') history.replaceState(null, '', topicHref(current.topic) + '/code');
+    if (current.topic && anchor.dataset.anchor === 'example') history.replaceState(null, '', codeHref(current.topic,current.fullExample?-1:current.concept));
     const target = document.getElementById(anchor.dataset.anchor);
     target?.setAttribute('tabindex', '-1');
     target?.focus({ preventScroll: true });
@@ -417,7 +478,7 @@ document.addEventListener('click', async event => {
     else image.removeAttribute('src');
     image.hidden = active;
     preview.setAttribute('aria-pressed', String(!active));
-    preview.textContent = active ? 'Play diagram' : 'Stop diagram';
+    preview.textContent = active ? 'Play animation' : 'Stop animation';
   }
   const watch = event.target.closest('[data-watch]');
   if (watch && walkthrough) {
@@ -433,7 +494,7 @@ render();
 try {
   const pending = sessionStorage.getItem('interview-prep-run-after-reload');
   if (pending) sessionStorage.removeItem('interview-prep-run-after-reload');
-  if (current.topic && pending === current.topic.id) {
+  if (activeProgram && pending === activeProgram.id) {
     main.querySelector('#example').scrollIntoView(); playground.run(true);
   }
 } catch {}

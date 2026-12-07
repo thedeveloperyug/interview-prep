@@ -6,8 +6,13 @@ self.onmessage = async ({ data: { lessonId, threaded } }) => {
     await createRunner({
       arguments: [lessonId],
       print(line) {
-        if (line === '__INTERVIEW_PREP_COMPLETE__') emit('complete');
-        else emit('stdout', line);
+        // Emscripten's line printer can combine an unterminated final line
+        // of program output with the bundled runner's completion marker.
+        const marker = '__INTERVIEW_PREP_COMPLETE__';
+        if (!line.endsWith(marker)) return emit('stdout', line);
+        const lastLine = line.slice(0, -marker.length);
+        if (lastLine) emit('stdout', lastLine);
+        emit('complete');
       },
       printErr(line) { emit('stderr', line); },
       onAbort(reason) { emit('error', String(reason)); },
