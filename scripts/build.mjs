@@ -40,7 +40,15 @@ for (const topic of lessons) {
     throw new Error(`Invalid or repeated lesson ID: ${topic.id}`);
   }
   ids.add(topic.id);
-  if (topic.track.id === 'cpp') verifyWalkthrough(topic);
+  if (topic.track.id === 'cpp') {
+    verifyWalkthrough(topic);
+    for (const [name, explanation] of topic.concepts) {
+      const parts = explanation.split('\n\n');
+      if (parts.length !== 3 || parts.some(part => !part.trim())) {
+        throw new Error('Missing beginner explanation, example or technical detail: ' + topic.id + ' / ' + name);
+      }
+    }
+  }
   if (examples[topic.id]?.length !== topic.concepts.length) throw new Error('Missing program: ' + topic.id);
   if (topic.concepts.length < 3 || topic.flow.length < 3 || !topic.code.includes('int main()')) {
     throw new Error(`Incomplete lesson: ${topic.id}`);

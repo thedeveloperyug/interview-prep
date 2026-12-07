@@ -218,6 +218,14 @@ function diagram(topic) {
   return `<section class="panel diagram" aria-label="Concept diagram"><div class="panel-head"><span>${icon('branch', 18)} Concept diagram</span></div><ol class="blocks">${topic.flow.map((label, index) => `<li><span class="block-index">${twoDigits(index + 1)}</span><span>${label}</span></li>`).join('')}</ol></section>`;
 }
 
+function conceptExplanation(topic, explanation) {
+  if (topic.track.id !== 'cpp') return `<p>${escape(explanation)}</p>`;
+  const labels = ['In simple terms', 'Example', 'Technical details'];
+  return `<div class="concept-explanation">${explanation.split('\n\n').map((paragraph, i) =>
+    `<p><strong class="concept-explanation-label">${escape(labels[i] || 'Further detail')}</strong>${escape(paragraph)}</p>`
+  ).join('')}</div>`;
+}
+
 function lessonPage(topic) {
   const { track, module } = topic;
   const sequence = lessons.filter(item => item.track === track);
@@ -248,7 +256,7 @@ function lessonPage(topic) {
             const asset = `./diagrams/${topic.id}-${i+1}.svg`;
             const source=conceptProgram(topic,i);
             const exampleHref=topicHref(topic)+'/'+(i+1)+'/code';
-            return `<div class="concept"><h3><a data-code-route href="${exampleHref}">${escape(name)}</a></h3><p>${escape(explanation)}</p>
+            return `<div class="concept"><h3><a data-code-route href="${exampleHref}">${escape(name)}</a></h3>${conceptExplanation(topic, explanation)}
               <div class="concept-code-links"><a class="open-example" data-code-route href="${exampleHref}">${icon('code',15)} Edit &amp; run this concept</a></div>
               <details class="inline-source"><summary>Show C++ code</summary><pre><code>${highlight(source.code)}</code></pre></details>
               ${scene ? `<p class="use-case"><strong>Why use it?</strong> ${escape(purposes[topic.id][i])}</p>

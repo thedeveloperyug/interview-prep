@@ -608,3 +608,9 @@ a:hover .go { color: var(--accent); border-color: #62513b; }
 
 .export-progress-mask { position:absolute; inset:0 0 0 auto; background:rgba(10,19,32,.79); pointer-events:none; }
 .export-replay figcaption { position:relative; z-index:1; background:#152434; }
+
+/* Keep longer concept explanations readable without changing existing cards or navigation. */
+.concept-explanation { margin: 12px 0; overflow-wrap: anywhere; }
+.concept .concept-explanation p { font-size: 14px; line-height: 1.72; margin: 0 0 13px; }
+.concept .concept-explanation p:last-child { margin-bottom: 0; }
+.concept-explanation-label { display: block; color: #b0e1d9; font-size: 13px; margin-bottom: 4px; }

@@ -17,6 +17,20 @@ def check(base):
         browser = playwright.chromium.launch(executable_path=which("google-chrome"))
         page = browser.new_page(reduced_motion="reduce")
         try:
+            page.goto(base + "#/cpp/lesson/communication")
+            explanations = page.locator(".concept-explanation")
+            expect(explanations).to_have_count(3)
+            for i in range(3):
+                card = explanations.nth(i)
+                expect(card.locator("p")).to_have_count(3)
+                expect(card.locator(".concept-explanation-label")).to_have_text(
+                    ["In simple terms", "Example", "Technical details"]
+                )
+            expect(explanations.nth(0)).to_contain_text("reacquires the mutex")
+            expect(explanations.nth(1)).to_contain_text("three permits")
+            expect(explanations.nth(2)).to_contain_text("std::barrier")
+            expect(page.locator(".concept-code-links a")).to_have_count(3)
+
             page.goto(base + "#/cpp/lesson/adapters/2/code")
             title = page.locator("#playground-title")
             editor = page.locator(".code-input")
