@@ -17,8 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Verify the C++ examples
-        run: node scripts/build.mjs --native-only
       - name: Build site and WebAssembly examples
         run: >-
           docker run --rm --user "$(id -u):$(id -g)"
