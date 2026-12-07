@@ -614,3 +614,21 @@ a:hover .go { color: var(--accent); border-color: #62513b; }
 .concept .concept-explanation p { font-size: 14px; line-height: 1.72; margin: 0 0 13px; }
 .concept .concept-explanation p:last-child { margin-bottom: 0; }
 .concept-explanation-label { display: block; color: #b0e1d9; font-size: 13px; margin-bottom: 4px; }
+
+/* Full-width, responsive teaching images; other learning tracks keep their original layout. */
+.cpp-visual-concepts { grid-template-columns: minmax(0, 1fr); }
+.cpp-visual-concepts > .concept { padding: clamp(12px, 2vw, 22px); }
+.cpp-visual-concepts > .concept h3 { font-size: clamp(19px, 2.1vw, 25px); line-height: 1.4; }
+.concept-infographic { margin: 13px 0 20px; padding: clamp(6px, 1.1vw, 12px); border: 1px solid #36516d; border-radius: 11px; background: #101c2b; }
+.concept-infographic figcaption, .infographic-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px 16px; padding: 7px 4px 12px; font-size: 13px; color: #b6c9df; }
+.concept-infographic figcaption > span:first-child { display: inline-flex; align-items: center; gap: 7px; color: #b0e1d9; font-weight: 700; }
+.infographic-image, .infographic-image picture, .infographic-image img { display: block; width: 100%; min-width: 0; }
+.infographic-image { border-radius: 9px; overflow: hidden; background: #f6f9fd; cursor: zoom-in; }
+.infographic-image img { height: auto; }
+.infographic-actions { justify-content: flex-start; padding-top: 12px; padding-bottom: 3px; }
+.infographic-actions a { display: inline-flex; gap: 5px; align-items: center; color: #a9d7ff; text-decoration: underline; text-underline-offset: 3px; }
+@media(max-width: 760px) {
+  .cpp-visual-concepts > .concept { padding: 10px; }
+  .concept-infographic { padding: 5px; }
+  .concept-infographic figcaption, .infographic-actions { padding-inline: 3px; font-size: 12px; }
+}

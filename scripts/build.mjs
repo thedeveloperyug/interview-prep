@@ -10,6 +10,7 @@ import { hasFilm, filmSvg } from '../site/js/scene-films.mjs';
 import { conceptGraph } from '../site/js/concept-graph.mjs';
 import { purposes } from '../site/js/stories/purposes.mjs';
 import { boards } from '../site/js/stories/boards.mjs';
+import { infographicSvg } from '../site/js/infographics.mjs';
 
 function verifyWalkthrough(topic) {
   const scenes = stories[topic.id]?.scenes;
@@ -74,6 +75,34 @@ for (const topic of lessons) {
     if (program !== topic) programs.push(program);
   }
 }
+function generateInfographics() {
+  mkdirSync('dist/infographics', { recursive: true });
+  const entries = [];
+  const cpp = lessons.filter(topic => topic.track.id === 'cpp');
+  for (const topic of cpp) {
+    for (const [index, [name]] of topic.concepts.entries()) {
+      const stem = topic.id + '-' + (index + 1);
+      const wide = stem + '.svg', mobile = stem + '-mobile.svg';
+      writeFileSync('dist/infographics/' + wide, infographicSvg(topic, index));
+      writeFileSync('dist/infographics/' + mobile, infographicSvg(topic, index, true));
+      entries.push({ lesson: topic.id, concept: index + 1, name, wide, mobile });
+    }
+  }
+  const count = cpp.reduce((total, topic) => total + topic.concepts.length, 0);
+  if (!count || entries.length !== count) throw new Error('Incomplete infographic coverage');
+  writeFileSync('dist/infographics/index.json', JSON.stringify({
+    lessonCount: cpp.length, conceptCount: count, imageCount: entries.length * 2, entries,
+  }, null, 2));
+  console.log('Generated ' + entries.length + ' C++ infographics in desktop and mobile sizes across ' + cpp.length + ' lessons.');
+}
+
+// Useful for fast visual-content development, without compiling C++ or WebAssembly.
+if (process.argv.includes('--infographics-only')) {
+  cpSync('site', 'dist', { recursive: true });
+  generateInfographics();
+  process.exit(0);
+}
+
 mkdirSync('.build', { recursive: true });
 const nativeOnly = process.argv.includes('--native-only');
 if (nativeOnly) {
@@ -94,6 +123,7 @@ if (nativeOnly) {
 }
 
 cpSync('site', 'dist', { recursive: true });
+generateInfographics();
 mkdirSync('dist/diagrams', { recursive: true });
 for (const [id, story] of Object.entries(stories)) {
   story.scenes.forEach((scene, i) => {

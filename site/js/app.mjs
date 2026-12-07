@@ -218,6 +218,26 @@ function diagram(topic) {
   return `<section class="panel diagram" aria-label="Concept diagram"><div class="panel-head"><span>${icon('branch', 18)} Concept diagram</span></div><ol class="blocks">${topic.flow.map((label, index) => `<li><span class="block-index">${twoDigits(index + 1)}</span><span>${label}</span></li>`).join('')}</ol></section>`;
 }
 
+function conceptInfographic(topic, index) {
+  if (topic.track.id !== 'cpp') return '';
+  const name = topic.concepts[index][0];
+  const asset = './infographics/' + topic.id + '-' + (index + 1);
+  return `<figure class="concept-infographic">
+    <figcaption><span>${icon('layers',17)} Beginner visual guide</span><span>Read the process from top to bottom</span></figcaption>
+    <a class="infographic-image" href="${asset}.svg" target="_blank" rel="noopener" aria-label="Open full-size visual guide: ${escape(name)}">
+      <picture>
+        <source media="(max-width: 760px)" srcset="${asset}-mobile.svg">
+        <img src="${asset}.svg" alt="${escape(name)}: definition, real-world scenario, step-by-step process, changing state, and C++ example" loading="lazy" decoding="async">
+      </picture>
+    </a>
+    <div class="infographic-actions">
+      <a href="${asset}.svg" target="_blank" rel="noopener">${icon('external',15)} Open full size</a>
+      <a href="${asset}.svg" download>Download SVG image</a>
+      <a href="${asset}-mobile.svg" download>Download phone version</a>
+    </div>
+  </figure>`;
+}
+
 function conceptExplanation(topic, explanation) {
   if (topic.track.id !== 'cpp') return `<p>${escape(explanation)}</p>`;
   const labels = ['In simple terms', 'Example', 'Technical details'];
@@ -249,14 +269,14 @@ function lessonPage(topic) {
           <p>Opening the editor starts a <strong>process</strong>, a running instance of the program. A <strong>thread</strong> is one sequence of instructions inside it. Each thread keeps track of its own next instruction and active function calls. The threads can reach the same image through the process’s address space.</p>
           <p>For a large photo, divide the pixels into non-overlapping ranges. Two workers can shorten the edit on a multicore CPU. On a single core the scheduler can still give the toolbar a turn between pieces of background work. Creating and scheduling threads costs time, so a real editor would often reuse workers for many photos. Four pixels here make every write easy to follow.</p>
           </section>` : ''}
-        <section class="concept-section" id="concepts">
+        <section class="concept-section ${track.id === 'cpp' ? 'cpp-visual-concepts' : ''}" id="concepts">
           <h2>Core concepts</h2>
           ${topic.concepts.map(([name, explanation], i) => {
             const scene = story?.scenes[i];
             const asset = `./diagrams/${topic.id}-${i+1}.svg`;
             const source=conceptProgram(topic,i);
             const exampleHref=topicHref(topic)+'/'+(i+1)+'/code';
-            return `<div class="concept"><h3><a data-code-route href="${exampleHref}">${escape(name)}</a></h3>${conceptExplanation(topic, explanation)}
+            return `<div class="concept"><h3><a data-code-route href="${exampleHref}">${escape(name)}</a></h3>${conceptInfographic(topic,i)}${conceptExplanation(topic, explanation)}
               <div class="concept-code-links"><a class="open-example" data-code-route href="${exampleHref}">${icon('code',15)} Edit &amp; run this concept</a></div>
               <details class="inline-source"><summary>Show C++ code</summary><pre><code>${highlight(source.code)}</code></pre></details>
               ${scene ? `<p class="use-case"><strong>Why use it?</strong> ${escape(purposes[topic.id][i])}</p>

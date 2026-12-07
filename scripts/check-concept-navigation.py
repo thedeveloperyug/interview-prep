@@ -1,5 +1,8 @@
 """Verify concept selection, per-concept drafts and interview links on a built site."""
 from functools import partial
+import json
+from pathlib import Path
+import xml.etree.ElementTree as ET
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from shutil import which
 from threading import Thread
@@ -12,7 +15,27 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def check_infographic_assets():
+    directory = Path("dist/infographics")
+    manifest = json.loads((directory / "index.json").read_text())
+    entries = manifest["entries"]
+    assert len(entries) == manifest["conceptCount"] > 0
+    assert len({entry["lesson"] for entry in entries}) == manifest["lessonCount"]
+    paths = {entry[version] for entry in entries for version in ("wide", "mobile")}
+    assert len(paths) == manifest["imageCount"] == 2 * len(entries)
+    svg = "{http://www.w3.org/2000/svg}"
+    for entry in entries:
+        for version, width in (("wide", "1120"), ("mobile", "560")):
+            root = ET.parse(directory / entry[version]).getroot()
+            assert root.tag == svg + "svg" and root.get("width") == width
+            assert int(root.get("height")) > 200
+            assert root.find(svg + "title").text.startswith(entry["name"])
+            assert len(root.findall(".//" + svg + "text")) >= 15
+    print(f"Verified {len(paths)} infographic SVG files for {manifest['conceptCount']} concepts.")
+
+
 def check(base):
+    check_infographic_assets()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=which("google-chrome"))
         page = browser.new_page(reduced_motion="reduce")
@@ -30,6 +53,20 @@ def check(base):
             expect(explanations.nth(1)).to_contain_text("three permits")
             expect(explanations.nth(2)).to_contain_text("std::barrier")
             expect(page.locator(".concept-code-links a")).to_have_count(3)
+            images = page.locator(".concept-infographic img")
+            expect(images).to_have_count(3)
+            images.first.scroll_into_view_if_needed()
+            page.wait_for_function("document.querySelector('.concept-infographic img').naturalWidth === 1120")
+            expect(page.locator(".infographic-actions a[download]")).to_have_count(6)
+            guide = page.request.get(base + "infographics/communication-1.svg")
+            assert guide.ok
+            for phrase in ("Consumer waits", "Producer unlocks and notifies",
+                           "Consumer takes the job", "Shared queue / mutex"):
+                assert phrase in guide.text()
+            page.set_viewport_size({"width": 390, "height": 844})
+            images.first.scroll_into_view_if_needed()
+            page.wait_for_function("document.querySelector('.concept-infographic img').naturalWidth === 560")
+            page.set_viewport_size({"width": 1280, "height": 720})
 
             page.goto(base + "#/cpp/lesson/adapters/2/code")
             title = page.locator("#playground-title")
