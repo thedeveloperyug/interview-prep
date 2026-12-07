@@ -1,6 +1,10 @@
 import { tracks, lessons, lessonsFor } from './curriculum.mjs';
 import { escape, highlight, icon, visuals } from './ui.mjs';
 
+import { stories } from './stories/index.mjs';
+import { mountWalkthrough, walkthroughMarkup } from './walkthrough.mjs';
+
+let walkthrough;
 const main = document.querySelector('#main');
 const sidebar = document.querySelector('#sidenav');
 const topbar = document.querySelector('#topbar');
@@ -35,11 +39,15 @@ function persist() {
 
 function readRoute() {
   const hash = location.hash;
-  const [name, subpage, id] = hash.startsWith('#/') ? hash.slice(2).split('/') : [];
+  const [name, subpage, id, conceptNumber] = hash.startsWith('#/') ? hash.slice(2).split('/') : [];
   if (name === 'lab' || name === 'progress') return { view: name, track: tracks[0] };
   const track = tracks.find(item => item.id === name) || tracks[0];
   const topic = subpage === 'lesson' && findLesson(id);
-  if (topic && topic.track === track) return { view: 'lesson', track, topic, module: topic.module };
+  if (topic && topic.track === track) {
+    const requested = Number(conceptNumber) - 1;
+    const concept = Number.isInteger(requested) && requested >= 0 && requested < topic.concepts.length ? requested : 0;
+    return { view: 'lesson', track, topic, module: topic.module, concept };
+  }
   const module = subpage === 'chapter' && track.chapters.find(item => item.id === id);
   if (module) return { view: 'chapter', track, module };
   if ((name && name !== track.id) || subpage) return { view: 'missing', track };
@@ -120,8 +128,8 @@ function progressRing(number) {
 }
 
 function visualCard([key, visual]) {
-  return `<a class="visual-card ${visual.color}" href="${topicHref(findLesson(visual.topic))}">
-    <div class="visual-img"><img src="./assets/${key}-${key === 'memory' ? 2 : key === 'vector' ? 2 : key === 'threads' ? 1 : 0}.webp" width="660" height="266" alt="" loading="lazy"><span class="visual-badge">${icon(visual.icon, 16)}</span></div>
+  return `<a class="visual-card ${visual.color}" href="${topicHref(findLesson(visual.topic))}${visual.concept ? `/${visual.concept}` : ''}">
+    <div class="visual-img"><img src="./assets/${key}-preview.webp" width="660" height="266" alt="" loading="lazy"><span class="visual-badge">${icon(visual.icon, 16)}</span></div>
     <div class="visual-card-copy"><div><h3>${visual.title}</h3><p>${visual.summary}</p></div><span class="go">${icon('arrow', 18)}</span></div>
   </a>`;
 }
@@ -134,6 +142,13 @@ function chapterCard(track, module, index) {
     <h3>${module.title}</h3><p>${module.summary}</p>
     <div class="chapter-card-bottom"><span>${icon('book', 15)} ${module.lessons.length} lessons</span>${done ? `<span>${done} complete</span>` : `<span class="chapter-first">Starts with ${first.title}</span>`}<span class="go">${icon('arrow', 17)}</span></div>
   </a>`;
+}
+
+function labPage() {
+  return `<div class="page"><div class="page-heading"><div><h1>Visual Lab</h1><p>Explore a worked example, then choose a concept to see how its state changes.</p></div></div>
+    <div class="visual-grid">${Object.entries(visuals).slice(0, 3).map(visualCard).join('')}</div>
+    ${tracks[0].chapters.map(module => `<section class="dashboard-section"><div class="section-heading"><h2>${module.title}</h2></div>
+      <div class="lab-directory">${module.lessons.map(item => `<a href="${topicHref(findLesson(item.id))}"><span><strong>${escape(item.title)}</strong><small>${escape(stories[item.id].title)}</small></span>${icon('onward', 15)}</a>`).join('')}</div></section>`).join('')}</div>`;
 }
 
 function overview(track) {
@@ -184,19 +199,7 @@ function chapterPage(track, module) {
 }
 
 function diagram(topic) {
-  const visual = visuals[topic.visual];
-  if (!visual) return `<section class="panel diagram" aria-label="Concept diagram"><div class="panel-head"><span>${icon('branch', 18)} Concept diagram</span></div><ol class="blocks">${topic.flow.map((label, index) => `<li><span class="block-index">${twoDigits(index + 1)}</span><span>${label}</span></li>`).join('')}</ol></section>`;
-  return `<section class="panel diagram image-diagram" aria-label="${visual.title}" data-visual="${topic.visual}">
-    <div class="panel-head"><span>${icon(visual.icon, 18)} ${visual.title}</span></div>
-    <img class="lesson-visual" src="./assets/${topic.visual}-0.webp" width="660" height="266" alt="${escape(visual.steps[0])}">
-    <div class="visual-controls">
-      <button class="icon-button" type="button" data-step="-1" aria-label="Previous diagram step" disabled>${icon('left', 16)}</button>
-      <button class="icon-button gif-toggle" type="button" aria-label="Play animation" aria-pressed="false">${icon('play', 16)}</button>
-      <button class="icon-button" type="button" data-step="1" aria-label="Next diagram step">${icon('arrow', 16)}</button>
-      <span class="step-count">Step 1 / ${visual.steps.length}</span>
-    </div>
-    <p class="step-caption" aria-live="polite">${visual.steps[0]}</p>
-  </section>`;
+  return `<section class="panel diagram" aria-label="Concept diagram"><div class="panel-head"><span>${icon('branch', 18)} Concept diagram</span></div><ol class="blocks">${topic.flow.map((label, index) => `<li><span class="block-index">${twoDigits(index + 1)}</span><span>${label}</span></li>`).join('')}</ol></section>`;
 }
 
 function lessonPage(topic) {
@@ -205,20 +208,33 @@ function lessonPage(topic) {
   const position = sequence.indexOf(topic);
   const previous = sequence[position - 1];
   const after = sequence[position + 1];
+  const story = stories[topic.id];
+  const introduction = `<div class="lesson-kicker"><span class="eyebrow">LESSON ${lessonNumber(topic)}</span>${difficulty(module.level)}</div>
+    <h1>${topic.title}</h1><p class="lead">${escape(story?.setup || topic.intro)}</p>`;
   return `<div class="page lesson-page">
+    ${story ? `<header class="story-intro lesson-copy">${introduction}</header>${walkthroughMarkup(topic)}` : ''}
     <div class="lesson-layout">
       <article class="lesson-copy">
-        <div class="lesson-kicker"><span class="eyebrow">LESSON ${lessonNumber(topic)}</span>${difficulty(module.level)}</div>
-        <h1>${topic.title}</h1>
-        <p class="lead">${topic.intro}</p>
+        ${story ? '' : introduction}
+        ${topic.id === 'threads' ? `<section class="thread-primer"><h2>What is a thread?</h2>
+          <p>Opening the editor starts a <strong>process</strong>, a running instance of the program. A <strong>thread</strong> is one sequence of instructions inside it. Each thread keeps track of its own next instruction and active function calls. The threads can reach the same image through the process’s address space.</p>
+          <p>For a large photo, divide the pixels into non-overlapping ranges. Two workers can shorten the edit on a multicore CPU. On a single core the scheduler can still give the toolbar a turn between pieces of background work. Creating and scheduling threads costs time, so a real editor would often reuse workers for many photos. Four pixels here make every write easy to follow.</p>
+          </section>` : ''}
         <div class="jump-links"><a href="#concepts" data-anchor="concepts">Concepts</a><a href="#example" data-anchor="example">Code example</a><a href="#practice" data-anchor="practice">Interview question</a></div>
         <section class="concept-section" id="concepts">
           <h2>Core concepts</h2>
-          ${topic.concepts.map(([name, explanation]) => `<div class="concept"><h3>${escape(name)}</h3><p>${escape(explanation)}</p></div>`).join('')}
+          ${topic.concepts.map(([name, explanation], i) => {
+            const scene = story?.scenes[i];
+            return `<div class="concept"><h3>${escape(name)}</h3><p>${escape(explanation)}</p>
+              ${scene ? `<details class="worked-example"><summary>${escape(scene.title)}</summary><ol>${scene.steps.map(([action, value, text]) => `<li><strong>${escape(action)}</strong> <code>${escape(value)}</code><p>${escape(text)}</p></li>`).join('')}</ol></details>
+                <button type="button" class="watch-link" data-watch="${i}">${icon('play', 14)} Watch this example</button>` : ''}
+            </div>`;
+          }).join('')}
         </section>
         <section class="practice" id="practice"><div class="practice-label">${icon('help', 19)} Interview question</div><h2>${topic.question}</h2>
           <details><summary>Reveal answer ${icon('down', 15)}</summary><p>${topic.answer}</p></details>
         </section>
+        ${topic.id === 'threads' ? '<p class="thread-sources">Further reading · <a href="https://man7.org/linux/man-pages/man7/pthreads.7.html">Linux thread memory</a> · <a href="https://eel.is/c++draft/thread.thread.member">C++ join semantics</a></p>' : ''}
         <div class="lesson-navigation">
           <button class="button primary complete-button" type="button" aria-pressed="${completed.has(topic.id)}">${icon('check', 18)}<span>${completed.has(topic.id) ? 'Completed' : 'Mark complete'}</span></button>
           <div>${previous ? `<a class="button quiet" href="${topicHref(previous)}" aria-label="Previous lesson: ${previous.title}">${icon('left', 17)} Previous</a>` : ''}
@@ -226,9 +242,10 @@ function lessonPage(topic) {
         </div>
       </article>
       <aside class="lesson-tools" aria-label="Diagram and code example">
-        ${diagram(topic)}
+        ${story ? '' : diagram(topic)}
         <section class="panel code-panel" id="example" aria-label="Runnable C++ example">
           <div class="panel-head code-head"><span>${icon('code', 18)} main.cpp</span><button class="icon-button copy-button" type="button" aria-label="Copy C++ code">${icon('copy', 17)}</button></div>
+          ${story ? `<details class="program-note"><summary>Walk through this program</summary><p>${escape(story.programNote)}</p></details>` : ''}
           <pre class="source" tabindex="0"><code>${highlight(topic.code)}</code></pre>
           <div class="runner-toolbar"><span>C++23 · WebAssembly</span><button type="button" class="button run-button">${icon('play', 16)} Run example</button></div>
           <div class="console"><div class="console-heading">${icon('terminal', 15)} <span>OUTPUT</span><span class="run-status"></span></div><pre class="output" aria-live="polite">Run the example to see its output.</pre></div>
@@ -253,6 +270,8 @@ function progress() {
 }
 
 function render({ focus = false } = {}) {
+  walkthrough?.destroy();
+  walkthrough = undefined;
   activeRun?.();
   current = readRoute();
   if (current.topic) {
@@ -265,9 +284,15 @@ function render({ focus = false } = {}) {
     case 'lesson': main.innerHTML = lessonPage(current.topic); break;
     case 'chapter': main.innerHTML = chapterPage(current.track, current.module); break;
     case 'progress': main.innerHTML = progress(); break;
-    case 'lab': main.innerHTML = `<div class="page"><div class="page-heading"><div><h1>Visual Lab</h1><p>Open a diagram to step through it or play the animation.</p></div></div><div class="visual-grid">${Object.entries(visuals).map(visualCard).join('')}</div></div>`; break;
+    case 'lab': main.innerHTML = labPage(); break;
     case 'missing': main.innerHTML = '<div class="page"><h1>Lesson unavailable</h1><p>Find the topic in the curriculum.</p><a class="button primary" href="#/">Open overview</a></div>'; break;
     default: main.innerHTML = overview(current.track);
+  }
+  if (current.topic && stories[current.topic.id]) {
+    walkthrough = mountWalkthrough(main.querySelector('#walkthrough'), current.topic, current.concept, index => {
+      const href = topicHref(current.topic) + (index ? '/' + (index + 1) : '');
+      if (location.hash !== href) history.replaceState(null, '', href);
+    });
   }
   document.title = `${current.topic?.title || current.module?.title || ({ lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
   setMenu(false);
@@ -293,7 +318,9 @@ function renderResults() {
   const matched = lessons.map(topic => {
     const title = topic.title.toLowerCase();
     const names = topic.concepts.map(([name]) => name).join(' ').toLowerCase();
-    const content = [title, names, topic.module.title, topic.track.name, topic.intro, ...topic.concepts.flat()].join(' ').toLowerCase();
+    const story = stories[topic.id];
+    const scenarios = story ? [story.title, story.setup, ...story.scenes.map(scene => scene.title)] : [];
+    const content = [title, names, ...scenarios, topic.module.title, topic.track.name, topic.intro, ...topic.concepts.flat()].join(' ').toLowerCase();
     if (!terms.every(term => content.includes(term))) return null;
     const score = terms.reduce((sum, term) => sum + (title.includes(term) ? 10 : names.includes(term) ? 4 : 1), 0);
     return { topic, score };
@@ -301,23 +328,6 @@ function renderResults() {
   results.innerHTML = matched.length ? matched.slice(0, 12).map(({ topic }) =>
     `<li><a href="${topicHref(topic)}"><span>${icon(topic.track.icon, 18)}</span><span><strong>${topic.title}</strong><small>${topic.track.name} / ${topic.module.title}</small></span>${icon('onward', 16)}</a></li>`).join('') :
     '<li class="empty-results">No matching lessons.</li>';
-}
-
-function updateDiagram(panel, step, playing) {
-  const key = panel.dataset.visual;
-  const visual = visuals[key];
-  const image = panel.querySelector('img');
-  panel.dataset.index = step;
-  image.src = `./assets/${key}${playing ? '.gif' : `-${step}.webp`}`;
-  image.alt = playing ? visual.title + ' animation' : visual.steps[step];
-  panel.querySelector('.step-count').textContent = playing ? 'Playing animation' : `Step ${step + 1} / ${visual.steps.length}`;
-  panel.querySelector('.step-caption').textContent = playing ? visual.summary : visual.steps[step];
-  const toggle = panel.querySelector('.gif-toggle');
-  toggle.setAttribute('aria-pressed', playing);
-  toggle.setAttribute('aria-label', playing ? 'Pause animation' : 'Play animation');
-  toggle.innerHTML = icon(playing ? 'pause' : 'play', 16);
-  panel.querySelector('[data-step="-1"]').disabled = !playing && step === 0;
-  panel.querySelector('[data-step="1"]').disabled = !playing && step === visual.steps.length - 1;
 }
 
 function notify(message) {
@@ -465,16 +475,12 @@ document.addEventListener('click', async event => {
       notify('Select the code to copy it.');
     }
   }
-  const visualButton = event.target.closest('[data-step], .gif-toggle');
-  if (visualButton) {
-    const panel = visualButton.closest('[data-visual]');
-    const step = Number(panel.dataset.index || 0);
-    const last = visuals[panel.dataset.visual].steps.length - 1;
-    if (visualButton.matches('.gif-toggle')) {
-      updateDiagram(panel, step, visualButton.getAttribute('aria-pressed') === 'false');
-    } else {
-      updateDiagram(panel, Math.max(0, Math.min(last, step + Number(visualButton.dataset.step))), false);
-    }
+  const watch = event.target.closest('[data-watch]');
+  if (watch && walkthrough) {
+    walkthrough.choose(Number(watch.dataset.watch));
+    const player = document.querySelector('#walkthrough');
+    player.focus({ preventScroll: true });
+    player.scrollIntoView({ block: 'start' });
   }
 });
 

@@ -2,6 +2,25 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { lessons } from '../site/js/curriculum.mjs';
 
+import { stories } from '../site/js/stories/index.mjs';
+import { boards } from '../site/js/stories/boards.mjs';
+
+function verifyWalkthrough(topic) {
+  const scenes = stories[topic.id]?.scenes;
+  const diagrams = boards[topic.id];
+  if (scenes?.length !== topic.concepts.length || diagrams?.length !== scenes.length) {
+    throw new Error(`Missing concept walkthrough: ${topic.id}`);
+  }
+  for (const [i, scene] of scenes.entries()) {
+    const model = diagrams[i];
+    if (topic.id === 'threads' && i === 0 && model === null && scene.steps.length === 7) continue;
+    if (scene.steps.length < 3 || model?.frames.length !== scene.steps.length ||
+        model.frames.some(frame => frame.length !== model.regions.length)) {
+      throw new Error(`Diagram and narration disagree: ${topic.id} / ${scene.title}`);
+    }
+  }
+}
+
 function run(command, args) {
   const result = spawnSync(command, args, { stdio: 'inherit' });
   if (result.error) throw result.error;
@@ -14,6 +33,7 @@ for (const topic of lessons) {
     throw new Error(`Invalid or repeated lesson ID: ${topic.id}`);
   }
   ids.add(topic.id);
+  if (topic.track.id === 'cpp') verifyWalkthrough(topic);
   if (topic.concepts.length < 3 || topic.flow.length < 3 || !topic.code.includes('int main()')) {
     throw new Error(`Incomplete lesson: ${topic.id}`);
   }

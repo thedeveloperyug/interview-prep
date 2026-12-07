@@ -56,22 +56,17 @@ export function highlight(source) {
 export const visuals = {
   array: {
     title: 'Array memory', summary: 'Follow indexes to contiguous addresses.', topic: 'arrays', icon: 'grid', color: 'blue',
-    steps: ['Index 0 starts at the base address, 0x1000.', 'Index 1 is one element, or 4 bytes, past the base.', 'Index 2 is at base + 2 × 4 bytes.', 'Index 3 is the final valid element in this array.'],
   },
   memory: {
-    title: 'Stack & heap', summary: 'Trace object lifetime and ownership.', topic: 'memory-layout', icon: 'layers', color: 'mint',
-    steps: ['The function enters scope and begins creating the owner.', 'The owner now manages a dynamically allocated int.', 'Dereferencing the owner reads the allocated value.', 'The owner is destroyed at scope exit and releases the allocation.'],
+    title: 'Stack & heap', summary: 'Trace object lifetime and ownership.', topic: 'memory-layout', concept: 2, icon: 'layers', color: 'mint',
   },
   threads: {
-    title: 'Thread scheduling', summary: 'See how execution forks and rejoins.', topic: 'threads', icon: 'branch', color: 'violet',
-    steps: ['The caller starts a worker thread.', 'The worker progresses independently of the caller.', 'The worker finishes its task.', 'join() completes after the worker finishes.'],
+    title: 'Inside a running process', summary: 'Follow two photo workers into shared memory.', topic: 'threads', icon: 'branch', color: 'violet',
   },
   vector: {
     title: 'Vector reallocation', summary: 'See what happens when capacity runs out.', topic: 'sequences', icon: 'boxes', color: 'blue',
-    steps: ['The existing buffer has three elements and no spare capacity.', 'The vector obtains storage for a larger buffer.', 'The existing elements are transferred to the new buffer.', 'The new element is stored and the old storage is released.'],
   },
   mutex: {
-    title: 'Mutex and shared state', summary: 'Watch two threads take turns updating a counter.', topic: 'data-races', icon: 'terminal', color: 'mint',
-    steps: ['Thread A acquires the mutex. Thread B waits.', 'Thread A updates the protected counter while holding the mutex.', 'Thread A releases and Thread B acquires the mutex.', 'Thread B updates the counter while holding the mutex.'],
+    title: 'Mutex and shared state', summary: 'Watch two threads take turns updating a counter.', topic: 'data-races', concept: 2, icon: 'terminal', color: 'mint',
   },
 };

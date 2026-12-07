@@ -6,12 +6,24 @@ export const systems = [
       ['std::thread, join and detach', 'A std::thread starts execution on construction. join waits for completion and synchronizes with the completed thread. detach removes the join obligation, so the work must manage its own lifetime. Destroying a joinable std::thread terminates the program.'],
       ['std::jthread and stop_token', 'A joinable jthread requests stop and joins during destruction. The worker cooperates by testing its stop_token or using stop-aware operations.'],
       ['Passing arguments', 'A thread usually stores decayed copies of its arguments. Use std::ref deliberately for a reference and make sure its target outlives every access.'],
-    ], ['Start worker', 'Run alongside caller', 'Request stop or finish', 'Join'], example(['iostream', 'thread'], `int main() {
-    int result = 0;
-    std::thread worker([&result](int input) { result = input * input; }, 7);
-    worker.join();
-    std::cout << "Worker result: " << result << '\\n';
-}`), 'Why can main safely read result after join?', 'Thread completion synchronizes with a successful join, so the worker’s write happens before the read.', 'threads', true),
+    ], ['Start worker', 'Run alongside caller', 'Request stop or finish', 'Join'], example(['cstddef', 'iostream', 'thread', 'vector'], `int main() {
+    std::vector<int> pixels{10, 20, 30, 40};
+    auto brighten = [&pixels](std::size_t first, std::size_t last) {
+        for (auto i = first; i < last; ++i) {
+            pixels[i] += 10;
+        }
+    };
+
+    std::thread left(brighten, 0, 2);
+    std::thread right(brighten, 2, 4);
+    std::cout << "Toolbar available while edits run\\n";
+    left.join();
+    right.join();
+
+    std::cout << "Brightened pixels:";
+    for (int value : pixels) std::cout << ' ' << value;
+    std::cout << '\\n';
+}`), 'Why can both workers edit this vector safely, and when may the editor read the result?', 'The vector stays alive at a fixed size. The workers write disjoint int elements and the caller leaves them alone during editing. Each successful join synchronizes with its worker’s completion. After both joins, main can read every result.', 'threads', true),
     lesson('data-races', 'Data Races & Synchronization', 'Threads can interfere when they access the same object. Identify what is shared and make every conflicting access follow the same synchronization rule.', [
       ['Data race and race condition', 'A data race involves conflicting accesses from different threads, at least one non-atomic, without a happens-before relationship. It is undefined behavior. A race condition is a broader timing-dependent correctness problem.'],
       ['std::mutex', 'The mutex grants one thread access to a critical section at a time. Use the same mutex for all accesses needed to preserve the shared invariant.'],
@@ -48,7 +60,7 @@ export const systems = [
 }`), 'What can go wrong if one thread locks A then B while another locks B then A?', 'Each can hold one lock and wait forever for the other. Use consistent ordering or a suitable multi-lock operation.', 'mutex'),
     lesson('communication', 'Thread Communication', 'Use synchronization primitives to express when another thread may proceed, rather than repeatedly polling a value.', [
       ['std::condition_variable', 'A wait releases a unique_lock and reacquires it before returning. Pass a predicate so notification races and spurious wakeups do not let a thread proceed when the condition is false.'],
-      ['Counting and binary semaphores', 'A counting_semaphore limits or signals access using permits. A binary_semaphore has a maximum of one permit at minimum and can coordinate handoffs without mutex ownership semantics.'],
+      ['Counting and binary semaphores', 'A counting_semaphore limits or signals access using permits. A binary_semaphore is commonly used for a zero-or-one-permit handoff without mutex ownership semantics.'],
       ['std::latch and std::barrier', 'A latch counts down once to release waiters. A barrier allows a group to rendezvous through multiple phases.'],
     ], ['Consumer waits', 'Producer updates state', 'Notify', 'Consumer checks predicate'], example(['condition_variable', 'iostream', 'mutex', 'thread'], `int main() {
     std::mutex gate;
