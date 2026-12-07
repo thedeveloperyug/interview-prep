@@ -1,0 +1,79 @@
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
+import { lessons } from '../site/js/curriculum.mjs';
+
+function run(command, args) {
+  const result = spawnSync(command, args, { stdio: 'inherit' });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`${command} failed with status ${result.status}`);
+}
+
+const ids = new Set();
+for (const topic of lessons) {
+  if (ids.has(topic.id) || !/^[a-z0-9-]+$/.test(topic.id)) {
+    throw new Error(`Invalid or repeated lesson ID: ${topic.id}`);
+  }
+  ids.add(topic.id);
+  if (topic.concepts.length < 3 || topic.flow.length < 3 || !topic.code.includes('int main()')) {
+    throw new Error(`Incomplete lesson: ${topic.id}`);
+  }
+}
+
+mkdirSync('.build', { recursive: true });
+const nativeOnly = process.argv.includes('--native-only');
+if (nativeOnly) {
+  const source = '.build/check-example.cpp';
+  const executable = '.build/check-example';
+  for (const topic of lessons) {
+    writeFileSync(source, topic.code + '\n');
+    console.log(`Checking ${topic.id}`);
+    run(process.env.CXX || 'g++', ['-std=c++23', '-Wall', '-Wextra', '-pthread', source, '-o', executable]);
+    const result = spawnSync(executable, { encoding: 'utf8', timeout: 5000 });
+    if (result.status !== 0 || !result.stdout.trim()) {
+      throw new Error(`Example failed (${topic.id}): ${result.error || result.stderr}`);
+    }
+  }
+  console.log(`Verified ${lessons.length} individual example programs.`);
+  process.exit(0);
+}
+
+cpSync('site', 'dist', { recursive: true });
+mkdirSync('dist/runner', { recursive: true });
+
+for (const [runner, threads] of [['single', false], ['threaded', true]]) {
+  const group = lessons.filter(topic => topic.threading === threads);
+  const headers = new Set(['#include <cstdio>', '#include <string_view>']);
+  const implementations = [];
+  const commands = [];
+  for (const [index, topic] of group.entries()) {
+    const separator = topic.code.indexOf('\n\n');
+    if (separator === -1) throw new Error(`Missing source: ${topic.id}`);
+    topic.code.slice(0, separator).split('\n').forEach(header => headers.add(header));
+    // Isolate symbols from lesson programs. Only the true program entry point gets the C++ implicit return.
+    const program = topic.code.slice(separator + 2)
+      .replace('int main()', 'int run()')
+      .replace(/}\s*$/, '\n    return 0;\n}');
+    implementations.push(`namespace lesson_${index} {\n${program}\n}`);
+    commands.push(`    if (id == "${topic.id}") return finish(lesson_${index}::run());`);
+  }
+  const sourcePath = `.build/${runner}.cpp`;
+  writeFileSync(sourcePath, `${[...headers].join('\n')}
+
+${implementations.join('\n\n')}
+
+int finish(int status) {
+    if (status == 0) std::puts("__INTERVIEW_PREP_COMPLETE__");
+    return status;
+}
+
+int main(int argc, char** argv) {
+    if (argc != 2) return 2;
+    std::string_view id = argv[1];
+${commands.join('\n')}
+    return 3;
+}
+`);
+  const threadFlags = threads ? ['-pthread', '-sPTHREAD_POOL_SIZE=3', '-sPROXY_TO_PTHREAD'] : [];
+  run('em++', ['-std=c++23', '-O2', '-fexceptions', '-sMODULARIZE', '-sENVIRONMENT=worker', '-sEXIT_RUNTIME=1',
+    '-sINCOMING_MODULE_JS_API=arguments,print,printErr,onAbort', ...threadFlags, sourcePath, '-o', `dist/runner/${runner}.mjs`]);
+}

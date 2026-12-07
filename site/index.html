@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10141d">
+  <meta name="description" content="Study C++, AI/ML, and embedded systems with concept diagrams, interview questions, and runnable C++ examples.">
+  <title>Interview Prep · Learning workspace</title>
+  <link rel="icon" href="./assets/icon.png">
+  <link rel="stylesheet" href="./assets/fonts.css">
+  <link rel="stylesheet" href="./assets/style.css">
+  <script type="module" src="./js/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside id="sidenav" class="sidebar" aria-label="Main navigation"></aside>
+    <button class="shade" id="shade" aria-label="Close navigation" hidden></button>
+    <div class="workspace">
+      <header id="topbar" class="topbar"></header>
+      <main id="main" tabindex="-1">
+        <noscript>Enable JavaScript to open the curriculum and run the examples.</noscript>
+      </main>
+    </div>
+  </div>
+  <dialog id="search" class="search-dialog" aria-label="Search the curriculum">
+    <div class="search-field">
+      <label class="sr-only" for="query">Search lessons and concepts</label>
+      <span id="search-icon" aria-hidden="true"></span>
+      <input id="query" placeholder="Search lessons and concepts…" autocomplete="off" maxlength="100">
+      <button type="button" id="close-search" class="text-button">Esc</button>
+    </div>
+    <ul id="results" class="results"></ul>
+  </dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>

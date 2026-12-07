@@ -1,0 +1,43 @@
+name: Publish Interview Prep
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify the C++ examples
+        run: node scripts/build.mjs --native-only
+      - name: Build site and WebAssembly examples
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)"
+          -v "$PWD:/src" -w /src
+          emscripten/emsdk:4.0.10 node scripts/build.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

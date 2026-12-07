@@ -1,0 +1,28 @@
+# Interview Prep
+
+[Open the study workspace](https://thedeveloperyug.github.io/interview-prep/)
+
+The C++ track covers the eight supplied syllabus chapters, with 43 lessons. AI/ML and Embedded Systems provide three starter lessons each. Progress is saved in the current browser. Every lesson contains a concept diagram, a question with a worked answer, and a runnable C++ example. The Visual Lab includes step controls and animated GIFs for arrays, resource lifetime, vector growth, thread scheduling, and mutexes.
+
+## Build locally
+
+Verify all 49 example programs with Node.js and a C++23 compiler such as GCC 13:
+
+```bash
+node scripts/build.mjs --native-only
+```
+
+Build the static site with the same Emscripten version used by GitHub Actions:
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/src" -w /src emscripten/emsdk:4.0.10 node scripts/build.mjs
+python3 -m http.server --bind 127.0.0.1 --directory dist 8000
+```
+
+Open <http://localhost:8000>. The Run button executes the bundled example as WebAssembly. Copy the source to a local C++23 compiler to edit it. The first run of a threaded example may reload the page so a project-scoped service worker can enable browser threads. Run from HTTPS or localhost so the worker can register.
+
+Curriculum lives in `site/js/cpp-*.mjs` and `site/js/curriculum.mjs`. App routes use the URL fragment so lesson links work under the repository path on GitHub Pages. To regenerate the labeled diagrams, run `python3 scripts/visuals.py` on a system with Pillow and DejaVu Sans Mono installed.
+
+## Deployment
+
+The [Pages workflow](https://github.com/thedeveloperyug/interview-prep/actions/workflows/pages.yml) verifies the native examples, builds the WebAssembly bundle, and publishes `dist/` on pushes to `main`. It uses GitHub-hosted runners.
