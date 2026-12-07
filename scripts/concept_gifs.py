@@ -1,0 +1,40 @@
+"""Render the authored SVG frames in a Pages build as downloadable animated GIFs."""
+from io import BytesIO
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+import cairosvg
+from PIL import Image
+
+SVG = "{http://www.w3.org/2000/svg}"
+ET.register_namespace("", SVG[1:-1])
+
+
+def export(path):
+    root = ET.parse(path).getroot()
+    for style in root.findall(f"{SVG}style"):
+        root.remove(style)
+    frames = root.findall(f"{SVG}g")
+    if len(frames) < 2:
+        raise ValueError(f"Missing animation frames in {path}")
+    images = []
+    for current in frames:
+        for frame in frames:
+            frame.set("opacity", "1" if frame is current else "0")
+        png = cairosvg.svg2png(bytestring=ET.tostring(root), output_width=660)
+        with Image.open(BytesIO(png)) as image:
+            background = Image.new("RGB", image.size, "#101c2b")
+            rgba = image.convert("RGBA")
+            background.paste(rgba, mask=rgba.getchannel("A"))
+            images.append(background)
+    images[0].save(path.with_suffix(".gif"), save_all=True, append_images=images[1:],
+                   duration=3000, loop=0, optimize=True)
+
+
+if __name__ == "__main__":
+    sources = sorted(p for p in Path("dist/diagrams").glob("*.svg") if not p.stem.endswith("-mobile"))
+    if not sources:
+        raise SystemExit("Build the site before exporting the diagrams.")
+    for source in sources:
+        export(source)
+    print(f"Exported {len(sources)} concept GIFs.")

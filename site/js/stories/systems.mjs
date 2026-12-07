@@ -1,14 +1,14 @@
 export default {
   "threads": {
-    programNote: "Each worker adds ten to two distinct elements of the same vector. The toolbar message does not touch the image and can run independently. Both joins finish before the print loop, so every valid schedule produces 20, 30, 40, 50. The small job may already be finished when the toolbar message prints.",
+    programNote: "The photo stores four brightness values in one buffer. Each worker receives a name and a half-open range. job.change reads a pixel, applies your formula, clips the result to 0–255 and records the write under a lock. Both joins finish before main reads the image. Move the split, overlap the ranges or change the formula and compare the replay. Worker order may differ each time.",
     title: "Brightening a photo while the toolbar responds",
     setup: "Imagine clicking Brighten on a large photo and immediately trying to open the toolbar. If the UI thread adjusts every pixel before returning to the event loop, clicks have to wait. A worker is another path of execution inside the same running editor. The editor can give workers separate parts of the image and keep the UI available while they work. The miniature program below stands in for the UI by printing a toolbar message.",
     scenes: [
       {
         title: "Following two workers inside one editor process",
         steps: [
-          ["Open the editor", "[10, 20, 30, 40]", "One process contains the editor’s code and an address space. On a typical desktop, main runs with its own stack and register state. The vector object is local to main and owns a dynamic buffer containing these four pixel brightness values."],
-          ["Launch worker A", "left half [0, 2)", "Constructing the first std::thread starts another execution path in this process. The worker has its own call stack and instruction position. Its start and end arguments are copied, while its reference leads back to the original vector. The image stays in one buffer."],
+          ["Open the editor", "[10, 20, 30, 40]", "One process contains the editor’s code and an address space. On a typical desktop, main runs with its own stack and register state. Main owns the photo. Inside it, a vector keeps these four brightness values together in one dynamic buffer."],
+          ["Launch worker A", "left half [0, 2)", "Constructing the first std::thread starts another execution path in this process. The worker has its own call stack and instruction position. Its start and end arguments are copied, while the captured reference leads back to the original photo. The image stays in one buffer."],
           ["Launch worker B", "right half [2, 4)", "The second worker receives a different index range. The scheduler can interleave runnable threads on one core or run them simultaneously on different cores. This animation shows one possible order. A worker could finish before the next one starts."],
           ["Do independent work", "10 → 20 and 30 → 40", "During this interval A changes pixel 0 and B changes pixel 2. Main can handle the toolbar because it does not read or resize the image during the edits. Each worker modifies distinct int elements. Sharing the address space alone does not make conflicting writes safe."],
           ["Wait for A", "20 → 30", "Main calls left.join(). If A is still working, main waits. A changes pixel 1 and returns. Its local loop variables end with the call. An OS or runtime may retain stack storage for reuse. B can keep running independently."],

@@ -7,5 +7,5 @@ export function lesson(id, title, intro, concepts, flow, code, question, answer,
 }
 
 export function example(headers, program) {
-  return headers.map(header => `#include <${header}>`).join('\n') + '\n\n' + program.trim();
+  return headers.map(header => header === 'visualize.hpp' ? '#include "visualize.hpp"' : `#include <${header}>`).join('\n') + '\n\n' + program.trim();
 }

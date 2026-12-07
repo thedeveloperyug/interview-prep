@@ -24,6 +24,11 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)"
           -v "$PWD:/src" -w /src
           emscripten/emsdk:4.0.10 node scripts/build.mjs
+      - name: Render the animated concept images
+        run: |
+          python3 -m venv "$RUNNER_TEMP/diagram-tools"
+          "$RUNNER_TEMP/diagram-tools/bin/pip" install -r scripts/diagram-requirements.txt
+          "$RUNNER_TEMP/diagram-tools/bin/python" scripts/concept_gifs.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

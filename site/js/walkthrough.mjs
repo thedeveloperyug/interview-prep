@@ -1,16 +1,10 @@
 import { escape, icon } from './ui.mjs';
+import { responsiveGraph } from './concept-graph.mjs';
+import { purposes } from './stories/purposes.mjs';
 import { stories } from './stories/index.mjs';
 import { boards } from './stories/boards.mjs';
 
-const threadFrames = [
-  { main: 'Open image', workers: ['Absent', 'Absent'], locals: ['—', '—'], pixels: [10, 20, 30, 40], writes: [] },
-  { main: 'Start A', workers: ['Runnable', 'Absent'], locals: ['first 0 · last 2', '—'], pixels: [10, 20, 30, 40], writes: [] },
-  { main: 'Start B', workers: ['Runnable', 'Runnable'], locals: ['first 0 · last 2', 'first 2 · last 4'], pixels: [10, 20, 30, 40], writes: [] },
-  { main: 'Draw toolbar', workers: ['Edit pixel 0', 'Edit pixel 2'], locals: ['i = 0', 'i = 2'], pixels: [20, 20, 40, 40], writes: [0, 2] },
-  { main: 'Join A', workers: ['Finish pixel 1', 'Runnable'], locals: ['return → frame ends', 'i = 3'], pixels: [20, 30, 40, 40], writes: [1] },
-  { main: 'Join B', workers: ['Returned', 'Finish pixel 3'], locals: ['frame ended', 'return → frame ends'], pixels: [20, 30, 40, 50], writes: [3] },
-  { main: 'Display pixels', workers: ['Joined', 'Joined'], locals: ['frame ended', 'frame ended'], pixels: [20, 30, 40, 50], writes: [] },
-];
+import { threadFrames } from './stories/photo.mjs';
 
 // A column is an illustrative scheduling slice, not a measured duration.
 const schedules = [
@@ -162,19 +156,19 @@ function animateThreadEvent(canvas, step) {
 export function walkthroughMarkup(topic) {
   const story = stories[topic.id];
   return `<section class="walkthrough" id="walkthrough" aria-label="Animated walkthrough" tabindex="-1">
-    <header class="walk-head"><div><span class="walk-label">${icon('flask', 15)} Visual Lab</span><h2>${escape(story.title)}</h2></div>
+    <header class="walk-head"><div><span class="walk-label">${icon('flask', 15)} Guided example</span><h2>${escape(story.title)}</h2></div>
       <label>Choose a concept<select class="scene-select">${topic.concepts.map(([name], i) => `<option value="${i}">${escape(name)}</option>`).join('')}</select></label>
     </header>
     ${topic.id === 'threads' ? '<div class="schedule-controls"><label>Available CPU cores <select class="core-select"><option value="1">1 core</option><option value="2">2 cores</option></select></label><span class="core-note"></span></div>' : ''}
-    <div class="walk-body"><div class="walk-canvas"></div>
-      <div class="walk-explanation" aria-live="polite" aria-atomic="true"><small class="scene-title"></small><h3 class="step-title"></h3><code class="step-value"></code><p class="step-detail"></p></div>
+    <div class="walk-body"><div class="walk-stage"><div class="step-graph"></div><div class="walk-canvas"></div></div>
+      <div class="walk-explanation" aria-live="polite" aria-atomic="true"><small class="scene-title"></small><h3 class="step-title"></h3><code class="step-value"></code><p class="step-detail"></p><p class="step-purpose"></p></div>
     </div>
     <div class="walk-footer"><div class="walk-buttons">
       <button type="button" class="button primary play-walk"></button>
       <button type="button" class="icon-button prev-walk" aria-label="Previous step">${icon('left', 16)}</button>
       <button type="button" class="icon-button next-walk" aria-label="Next step">${icon('arrow', 16)}</button>
       <span class="frame-count"></span></div>
-      <a class="gif-download" hidden download>Download GIF</a><div class="frame-rail" aria-label="Walkthrough steps"></div>
+      <a class="save-concept" download>Download concept GIF</a><a class="gif-download" hidden download>Detailed walkthrough GIF</a><div class="frame-rail" aria-label="Walkthrough steps"></div>
     </div>
   </section>`;
 }
@@ -212,6 +206,8 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
     else if (topic.id === 'sequences' && concept === 0) diagram = vectorDiagram(index);
     else if (topic.id === 'memory-layout' && concept === 1) diagram = stackDiagram(index);
     else diagram = boardDiagram(model, index);
+    panel.querySelector('.step-graph').innerHTML = responsiveGraph(scene,index);
+    panel.querySelector('.step-purpose').textContent = purposes[topic.id][concept];
     paintSnapshot(canvas, diagram, animate);
     if (coreSelect) {
       panel.querySelector('.schedule-controls').hidden = Boolean(model);
@@ -231,6 +227,7 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
   function choose(i) {
     concept = i;
     onConceptChange(i);
+    panel.querySelector('.save-concept').href = './diagrams/'+topic.id+'-'+(i+1)+'.gif';
     const gif = gifScenes[topic.id];
     const download = panel.querySelector('.gif-download');
     download.hidden = !gif || gif[0] !== i;

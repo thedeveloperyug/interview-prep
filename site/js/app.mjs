@@ -1,9 +1,15 @@
 import { tracks, lessons, lessonsFor } from './curriculum.mjs';
-import { escape, highlight, icon, visuals } from './ui.mjs';
+import { escape, icon, visuals } from './ui.mjs';
 
 import { stories } from './stories/index.mjs';
 import { mountWalkthrough, walkthroughMarkup } from './walkthrough.mjs';
 
+import { purposes } from './stories/purposes.mjs';
+import { boards } from './stories/boards.mjs';
+import { responsiveGraph } from './concept-graph.mjs';
+import { playgroundMarkup, mountPlayground } from './playground.mjs';
+
+let playground;
 let walkthrough;
 const main = document.querySelector('#main');
 const sidebar = document.querySelector('#sidenav');
@@ -29,8 +35,8 @@ const lessonNumber = topic => `${topic.chapterIndex + 1}.${topic.lessonIndex + 1
 const getCount = topics => topics.filter(topic => completed.has(topic.id)).length;
 const pct = (done, total) => total ? Math.round(100 * done / total) : 0;
 const difficulty = level => `<span class="difficulty ${level.toLowerCase()}"><span></span>${level}</span>`;
-let activeRun;
-let noticeTimer;
+
+
 let current;
 
 function persist() {
@@ -46,7 +52,7 @@ function readRoute() {
   if (topic && topic.track === track) {
     const requested = Number(conceptNumber) - 1;
     const concept = Number.isInteger(requested) && requested >= 0 && requested < topic.concepts.length ? requested : 0;
-    return { view: 'lesson', track, topic, module: topic.module, concept };
+    return { view: 'lesson', track, topic, module: topic.module, concept, showCode: conceptNumber === 'code' };
   }
   const module = subpage === 'chapter' && track.chapters.find(item => item.id === id);
   if (module) return { view: 'chapter', track, module };
@@ -212,21 +218,28 @@ function lessonPage(topic) {
   const introduction = `<div class="lesson-kicker"><span class="eyebrow">LESSON ${lessonNumber(topic)}</span>${difficulty(module.level)}</div>
     <h1>${topic.title}</h1><p class="lead">${escape(story?.setup || topic.intro)}</p>`;
   return `<div class="page lesson-page">
-    ${story ? `<header class="story-intro lesson-copy">${introduction}</header>${walkthroughMarkup(topic)}` : ''}
-    <div class="lesson-layout">
+    <header class="story-intro lesson-copy">${introduction}
+      <div class="jump-links"><a href="#example" data-anchor="example">${icon('code',15)} Edit &amp; run code</a>${story ? '<a href="#walkthrough" data-anchor="walkthrough">Guided animation</a>' : ''}<a href="#concepts" data-anchor="concepts">All concepts</a></div>
+    </header>
+    ${story ? walkthroughMarkup(topic) : diagram(topic)}
+    ${playgroundMarkup(topic, story)}
+    <div class="lesson-layout lesson-reading">
       <article class="lesson-copy">
-        ${story ? '' : introduction}
         ${topic.id === 'threads' ? `<section class="thread-primer"><h2>What is a thread?</h2>
           <p>Opening the editor starts a <strong>process</strong>, a running instance of the program. A <strong>thread</strong> is one sequence of instructions inside it. Each thread keeps track of its own next instruction and active function calls. The threads can reach the same image through the process’s address space.</p>
           <p>For a large photo, divide the pixels into non-overlapping ranges. Two workers can shorten the edit on a multicore CPU. On a single core the scheduler can still give the toolbar a turn between pieces of background work. Creating and scheduling threads costs time, so a real editor would often reuse workers for many photos. Four pixels here make every write easy to follow.</p>
           </section>` : ''}
-        <div class="jump-links"><a href="#concepts" data-anchor="concepts">Concepts</a><a href="#example" data-anchor="example">Code example</a><a href="#practice" data-anchor="practice">Interview question</a></div>
         <section class="concept-section" id="concepts">
           <h2>Core concepts</h2>
           ${topic.concepts.map(([name, explanation], i) => {
             const scene = story?.scenes[i];
+            const asset = `./diagrams/${topic.id}-${i+1}.svg`;
             return `<div class="concept"><h3>${escape(name)}</h3><p>${escape(explanation)}</p>
-              ${scene ? `<details class="worked-example"><summary>${escape(scene.title)}</summary><ol>${scene.steps.map(([action, value, text]) => `<li><strong>${escape(action)}</strong> <code>${escape(value)}</code><p>${escape(text)}</p></li>`).join('')}</ol></details>
+              ${scene ? `<p class="use-case"><strong>Why use it?</strong> ${escape(purposes[topic.id][i])}</p>
+                <figure class="concept-figure"><figcaption>${escape(scene.title)}</figcaption>
+                  <div class="graph-poster">${responsiveGraph(scene,0,boards[topic.id][i])}</div><img data-src="${asset}" hidden alt="Animated steps for ${escape(scene.title)}"/>
+                  <div class="figure-actions"><button type="button" class="preview-motion" aria-pressed="false">Play diagram</button><a href="${asset.replace('.svg','.gif')}" download>Download GIF</a></div></figure>
+                <details class="worked-example"><summary>${escape(scene.title)}</summary><ol>${scene.steps.map(([action, value, text]) => `<li><strong>${escape(action)}</strong> <code>${escape(value)}</code><p>${escape(text)}</p></li>`).join('')}</ol></details>
                 <button type="button" class="watch-link" data-watch="${i}">${icon('play', 14)} Watch this example</button>` : ''}
             </div>`;
           }).join('')}
@@ -241,16 +254,7 @@ function lessonPage(topic) {
             ${after ? `<a class="button quiet" href="${topicHref(after)}" aria-label="Next lesson: ${after.title}">Next ${icon('arrow', 17)}</a>` : `<a class="button quiet" href="#/progress">Progress ${icon('arrow', 17)}</a>`}</div>
         </div>
       </article>
-      <aside class="lesson-tools" aria-label="Diagram and code example">
-        ${story ? '' : diagram(topic)}
-        <section class="panel code-panel" id="example" aria-label="Runnable C++ example">
-          <div class="panel-head code-head"><span>${icon('code', 18)} main.cpp</span><button class="icon-button copy-button" type="button" aria-label="Copy C++ code">${icon('copy', 17)}</button></div>
-          ${story ? `<details class="program-note"><summary>Walk through this program</summary><p>${escape(story.programNote)}</p></details>` : ''}
-          <pre class="source" tabindex="0"><code>${highlight(topic.code)}</code></pre>
-          <div class="runner-toolbar"><span>C++23 · WebAssembly</span><button type="button" class="button run-button">${icon('play', 16)} Run example</button></div>
-          <div class="console"><div class="console-heading">${icon('terminal', 15)} <span>OUTPUT</span><span class="run-status"></span></div><pre class="output" aria-live="polite">Run the example to see its output.</pre></div>
-        </section>
-      </aside>
+
     </div>
   </div>`;
 }
@@ -272,7 +276,8 @@ function progress() {
 function render({ focus = false } = {}) {
   walkthrough?.destroy();
   walkthrough = undefined;
-  activeRun?.();
+  playground?.destroy();
+  playground=undefined;
   current = readRoute();
   if (current.topic) {
     recent[current.track.id] = current.topic.id;
@@ -288,15 +293,19 @@ function render({ focus = false } = {}) {
     case 'missing': main.innerHTML = '<div class="page"><h1>Lesson unavailable</h1><p>Find the topic in the curriculum.</p><a class="button primary" href="#/">Open overview</a></div>'; break;
     default: main.innerHTML = overview(current.track);
   }
+  if (current.topic) playground=mountPlayground(main.querySelector('#example'),current.topic);
   if (current.topic && stories[current.topic.id]) {
+    let preserveCodeLink = current.showCode;
     walkthrough = mountWalkthrough(main.querySelector('#walkthrough'), current.topic, current.concept, index => {
+      if (preserveCodeLink) { preserveCodeLink = false; return; }
       const href = topicHref(current.topic) + (index ? '/' + (index + 1) : '');
       if (location.hash !== href) history.replaceState(null, '', href);
     });
   }
   document.title = `${current.topic?.title || current.module?.title || ({ lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
   setMenu(false);
-  window.scrollTo(0, 0);
+  if (current.showCode) main.querySelector('#example').scrollIntoView({ block:'start' });
+  else window.scrollTo(0, 0);
   if (focus) main.focus({ preventScroll: true });
 }
 
@@ -330,75 +339,6 @@ function renderResults() {
     '<li class="empty-results">No matching lessons.</li>';
 }
 
-function notify(message) {
-  const notice = document.querySelector('#notice');
-  notice.textContent = message;
-  clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { notice.textContent = ''; }, 2400);
-}
-
-async function enableThreads(topic, output) {
-  if (!navigator.serviceWorker) {
-    output.textContent = 'This browser cannot enable WebAssembly threads here. Copy the example to run it in a local C++23 compiler.';
-    return;
-  }
-  output.textContent = 'Enabling browser threads…';
-  try {
-    const registration = await navigator.serviceWorker.register('./isolation-sw.js');
-    await Promise.race([
-      navigator.serviceWorker.ready,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Service worker did not activate')), 6000)),
-    ]);
-    if (!registration.active) throw new Error('The service worker is not active');
-    if (current.topic !== topic) return;
-    sessionStorage.setItem('interview-prep-run-after-reload', topic.id);
-    location.reload();
-  } catch {
-    output.textContent = 'Browser threads could not be enabled. Copy the example to run it in a local C++23 compiler.';
-  }
-}
-
-function runExample(topic, afterReload = false) {
-  const button = main.querySelector('.run-button');
-  const output = main.querySelector('.output');
-  const status = main.querySelector('.run-status');
-  if (!button || activeRun) return;
-  if (topic.threading && !crossOriginIsolated) {
-    if (afterReload) {
-      output.textContent = 'Browser threads are unavailable. Copy the example to run it in a local C++23 compiler.';
-      return;
-    }
-    button.disabled = true;
-    enableThreads(topic, output).finally(() => { button.disabled = false; });
-    return;
-  }
-  button.disabled = true;
-  output.textContent = '';
-  status.textContent = 'Running…';
-  const worker = new Worker(new URL('./run-worker.mjs', import.meta.url), { type: 'module' });
-  const timer = setTimeout(() => finish('Timed out', 'The example did not finish in time.'), 12000);
-
-  function stop() {
-    clearTimeout(timer);
-    worker.terminate();
-    activeRun = null;
-  }
-  function finish(label, message) {
-    if (message) output.textContent += (output.textContent ? '\n' : '') + message;
-    status.textContent = label;
-    button.disabled = false;
-    stop();
-  }
-
-  activeRun = stop;
-  worker.onmessage = ({ data: { type, value } }) => {
-    if (type === 'complete') finish('Finished');
-    else if (type === 'error') finish('Run failed', value);
-    else output.textContent += (output.textContent ? '\n' : '') + value;
-  };
-  worker.onerror = () => finish('Run failed', 'The runner could not load. Reload the page and try again.');
-  worker.postMessage({ lessonId: topic.id, threaded: topic.threading });
-}
 
 document.querySelector('#search-icon').innerHTML = icon('search', 20);
 document.querySelector('#close-search').addEventListener('click', () => search.close());
@@ -451,6 +391,7 @@ document.addEventListener('click', async event => {
   const anchor = event.target.closest('[data-anchor]');
   if (anchor) {
     event.preventDefault();
+    if (current.topic && anchor.dataset.anchor === 'example') history.replaceState(null, '', topicHref(current.topic) + '/code');
     const target = document.getElementById(anchor.dataset.anchor);
     target?.setAttribute('tabindex', '-1');
     target?.focus({ preventScroll: true });
@@ -466,14 +407,17 @@ document.addEventListener('click', async event => {
     persist();
     renderSidebar();
   }
-  if (event.target.closest('.run-button')) runExample(current.topic);
-  if (event.target.closest('.copy-button')) {
-    try {
-      await navigator.clipboard.writeText(current.topic.code);
-      notify('C++ code copied.');
-    } catch {
-      notify('Select the code to copy it.');
-    }
+  const preview = event.target.closest('.preview-motion');
+  if (preview) {
+    const figure = preview.closest('figure');
+    const active = preview.getAttribute('aria-pressed') === 'true';
+    figure.querySelector('.graph-poster').hidden = !active;
+    const image = figure.querySelector('img');
+    if (!active) image.src = matchMedia('(max-width: 640px)').matches ? image.dataset.src.replace('.svg','-mobile.svg') : image.dataset.src;
+    else image.removeAttribute('src');
+    image.hidden = active;
+    preview.setAttribute('aria-pressed', String(!active));
+    preview.textContent = active ? 'Play diagram' : 'Stop diagram';
   }
   const watch = event.target.closest('[data-watch]');
   if (watch && walkthrough) {
@@ -489,5 +433,7 @@ render();
 try {
   const pending = sessionStorage.getItem('interview-prep-run-after-reload');
   if (pending) sessionStorage.removeItem('interview-prep-run-after-reload');
-  if (current.topic && pending === current.topic.id) runExample(current.topic, true);
+  if (current.topic && pending === current.topic.id) {
+    main.querySelector('#example').scrollIntoView(); playground.run(true);
+  }
 } catch {}

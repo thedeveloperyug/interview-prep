@@ -3,11 +3,15 @@ import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
 import { lessons } from '../site/js/curriculum.mjs';
 
 import { stories } from '../site/js/stories/index.mjs';
+import { checkPixelReplay } from './check-pixel-replay.mjs';
+import { conceptGraph } from '../site/js/concept-graph.mjs';
+import { purposes } from '../site/js/stories/purposes.mjs';
 import { boards } from '../site/js/stories/boards.mjs';
 
 function verifyWalkthrough(topic) {
   const scenes = stories[topic.id]?.scenes;
   const diagrams = boards[topic.id];
+  if (purposes[topic.id]?.length !== topic.concepts.length) throw new Error('Missing use case: ' + topic.id);
   if (scenes?.length !== topic.concepts.length || diagrams?.length !== scenes.length) {
     throw new Error(`Missing concept walkthrough: ${topic.id}`);
   }
@@ -47,17 +51,26 @@ if (nativeOnly) {
   for (const topic of lessons) {
     writeFileSync(source, topic.code + '\n');
     console.log(`Checking ${topic.id}`);
-    run(process.env.CXX || 'g++', ['-std=c++23', '-Wall', '-Wextra', '-pthread', source, '-o', executable]);
+    run(process.env.CXX || 'g++', ['-Isite/lab', '-std=c++23', '-Wall', '-Wextra', '-pthread', source, '-o', executable]);
     const result = spawnSync(executable, { encoding: 'utf8', timeout: 5000 });
     if (result.status !== 0 || !result.stdout.trim()) {
       throw new Error(`Example failed (${topic.id}): ${result.error || result.stderr}`);
     }
   }
+  checkPixelReplay(lessons.find(topic => topic.id === 'threads'), process.env.CXX || 'g++');
   console.log(`Verified ${lessons.length} individual example programs.`);
   process.exit(0);
 }
 
 cpSync('site', 'dist', { recursive: true });
+mkdirSync('dist/diagrams', { recursive: true });
+for (const [id, story] of Object.entries(stories)) {
+  story.scenes.forEach((scene, i) => {
+    const path = `dist/diagrams/${id}-${i+1}`;
+    writeFileSync(path+'.svg', conceptGraph(scene, 0, true, false, boards[id][i]));
+    writeFileSync(path+'-mobile.svg', conceptGraph(scene, 0, true, true, boards[id][i]));
+  });
+}
 mkdirSync('dist/runner', { recursive: true });
 
 for (const [runner, threads] of [['single', false], ['threaded', true]]) {
@@ -94,6 +107,6 @@ ${commands.join('\n')}
 }
 `);
   const threadFlags = threads ? ['-pthread', '-sPTHREAD_POOL_SIZE=3', '-sPROXY_TO_PTHREAD'] : [];
-  run('em++', ['-std=c++23', '-O2', '-fexceptions', '-sMODULARIZE', '-sENVIRONMENT=worker', '-sEXIT_RUNTIME=1',
+  run('em++', ['-Isite/lab', '-std=c++23', '-O2', '-fexceptions', '-sMODULARIZE', '-sENVIRONMENT=worker', '-sEXIT_RUNTIME=1',
     '-sINCOMING_MODULE_JS_API=arguments,print,printErr,onAbort', ...threadFlags, sourcePath, '-o', `dist/runner/${runner}.mjs`]);
 }

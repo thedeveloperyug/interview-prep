@@ -6,7 +6,7 @@ export const language = [
       ['Access specifiers', 'public members form the interface. private members are for the class and its friends. protected also allows relevant derived-class access.'],
       ['this and const member functions', 'this points to the current object in a non-static member function. A const member function can inspect the object and works on const instances.'],
       ['mutable and static', 'mutable lets a member change even through a const object, for example an internal cache. A static data member is associated with the class, and a static function has no this pointer.'],
-    ], ['Caller', 'Public interface', 'Validate', 'Private state'], example(['iostream'], `class Counter {
+    ], ['Caller', 'Public interface', 'Validate', 'Private state'], example(['visualize.hpp', 'iostream'], `class Counter {
     int count_ = 0;
 public:
     void add(int n) { if (n > 0) count_ += n; }
@@ -16,7 +16,9 @@ public:
 int main() {
     Counter counter;
     counter.add(3);
+    viz::watch("Counter", counter.value());
     counter.add(-4);
+    viz::watch("Counter", counter.value());
     std::cout << counter.value() << '\\n';
 }`), 'Why make value() const?', 'It promises that the function updates no ordinary members of the object and permits calls through const references.'),
     lesson('lifecycle', 'Object Lifecycle', 'Constructors establish valid state. Destructors finish the object’s lifetime and let its members release their responsibilities.', [
@@ -41,9 +43,12 @@ int main() {
       ['Value categories, std::move and std::forward', 'An lvalue expression refers to an object with identity in common use. Rvalues include temporary values and expiring glvalues. T&& can bind rvalues, std::move casts to an xvalue, and std::forward preserves the deduced category when forwarding.'],
       ['Move constructor and assignment', 'Move operations can transfer handles or buffers. Many moved-from standard library objects are valid but have unspecified values. Reassign or destroy them safely.'],
       ['Rule of 0 / 3 / 5 and elision', 'Prefer owning members that supply behavior for you. With manual ownership, reason about the destructor, copy operations, and move operations together. C++17 prvalue construction can be guaranteed elision, while omitting a named local copy with NRVO is optional.'],
-    ], ['Source object', 'Select copy or move', 'Initialize destination', 'Maintain valid state'], example(['iostream', 'memory', 'utility'], `int main() {
+    ], ['Source object', 'Select copy or move', 'Initialize destination', 'Maintain valid state'], example(['visualize.hpp', 'iostream', 'memory', 'utility'], `int main() {
     auto first = std::make_unique<int>(42);
+    viz::watch("First owns data", bool(first));
     auto second = std::move(first);
+    viz::watch("First owns data", bool(first));
+    viz::watch("Second owns data", bool(second));
     std::cout << *second << '\\n';
     std::cout << (first ? "still owns" : "empty owner") << '\\n';
 }`), 'Does calling std::move transfer ownership by itself?', 'It casts the expression so a move operation may be selected. The selected constructor or assignment is responsible for any transfer.'),
@@ -67,7 +72,7 @@ int main() { std::cout << Point(2) + Point(3) << '\\n'; }`), 'Why is stream inse
       ['Single, multilevel and hierarchical', 'Single inheritance has one direct base. Multilevel inheritance builds a chain. Hierarchical inheritance has several derived types sharing one base.'],
       ['Multiple and virtual inheritance', 'A class can inherit multiple bases. With virtual inheritance on both arms of a diamond, the most-derived object has one shared virtual base subobject.'],
       ['Access control in inheritance', 'Public inheritance preserves the public and protected interface. Protected and private inheritance restrict how inherited members and base conversions are accessible. Private base members remain inaccessible directly to the derived class.'],
-    ], ['Base contract', 'Derive type', 'Extend behavior', 'Use through base'], example(['iostream'], `struct Device { int id = 7; };
+    ], ['Base contract', 'Derive type', 'Extend behavior', 'Use through base'], example(['visualize.hpp', 'iostream'], `struct Device { int id = 7; };
 struct Sensor : virtual Device {};
 struct Logger : virtual Device {};
 struct Board : Sensor, Logger {};
@@ -76,6 +81,7 @@ int main() {
     Board board;
     auto* through_sensor = static_cast<Device*>(static_cast<Sensor*>(&board));
     auto* through_logger = static_cast<Device*>(static_cast<Logger*>(&board));
+    viz::watch("Both paths reach one device", through_sensor == through_logger);
     std::cout << board.id << '\\n';
     std::cout << std::boolalpha << (through_sensor == through_logger) << '\\n';
 }`), 'Who initializes a virtual base?', 'The most-derived constructor initializes virtual base classes.'),
@@ -84,7 +90,7 @@ int main() {
       ['Virtual functions and abstract interfaces', 'A virtual call through a base reference or pointer can dispatch to the final overrider. Use override to verify the signature and final to prohibit further overriding. A pure virtual function (= 0) can make a class abstract.'],
       ['Virtual destructors', 'A public virtual base destructor lets ordinary delete through a base pointer destroy a derived object correctly. If deletion through the interface is disallowed, a protected non-virtual destructor can express that.'],
       ['vtable, vptr and RTTI', 'Many implementations use a virtual table and a pointer to it for dispatch. The standard specifies behavior rather than that layout. typeid can report dynamic type for a glvalue of polymorphic type.'],
-    ], ['Base reference', 'Virtual call', 'Dynamic type', 'Final overrider'], example(['iostream'], `struct Shape {
+    ], ['Base reference', 'Virtual call', 'Dynamic type', 'Final overrider'], example(['visualize.hpp', 'iostream'], `struct Shape {
     virtual int area() const = 0;
     virtual ~Shape() = default;
 };
@@ -96,6 +102,7 @@ struct Square final : Shape {
 int main() {
     Square square;
     const Shape& shape = square;
+    viz::watch("Area through base reference", shape.area());
     std::cout << shape.area() << '\\n';
 }`), 'Why use override if virtual dispatch already works?', 'A signature mismatch becomes a compile error instead of silently declaring a different function.'),
   ]),
@@ -104,7 +111,7 @@ int main() {
       ['Type parameters', 'typename and class are equivalent when introducing a type template parameter. Function templates often deduce T from call arguments.'],
       ['Non-type parameters', 'A constant template parameter such as std::size_t N makes a compile-time value part of the type. Buffer<int, 4> and Buffer<int, 8> are different types.'],
       ['Default template arguments', 'A template can provide a default such as T = int or N = 4. Callers can choose an explicit argument when the default does not fit.'],
-    ], ['Template', 'Deduce arguments', 'Substitute types', 'Concrete specialization'], example(['array', 'cstddef', 'iostream'], `template<class T = int, std::size_t N = 4>
+    ], ['Template', 'Deduce arguments', 'Substitute types', 'Concrete specialization'], example(['visualize.hpp', 'array', 'cstddef', 'iostream'], `template<class T = int, std::size_t N = 4>
 struct Buffer { std::array<T, N> values{}; };
 
 template<class T>
@@ -113,6 +120,7 @@ T twice(T value) { return value + value; }
 int main() {
     Buffer<> buffer;
     buffer.values[0] = twice(6);
+    viz::watch("First buffer slot", buffer.values[0]);
     std::cout << buffer.values[0] << '\\n';
 }`), 'Why are Buffer<int, 4> and Buffer<int, 8> different types?', 'N is a template parameter. Different argument values name different specializations.'),
     lesson('specialization', 'Instantiation & Specialization', 'Instantiation produces code from a template. Specialization chooses a different definition when a particular type or pattern needs custom behavior.', [
@@ -150,7 +158,7 @@ int main() {
       ['constexpr, consteval and constinit', 'A constexpr function can run during constant evaluation when inputs and context permit. consteval requires immediate evaluation for ordinary calls. constinit enforces static initialization for a static or thread-storage variable without making it immutable.'],
       ['if constexpr and type traits', 'Type traits such as std::is_integral_v ask questions about types. When a templated if constexpr chooses a branch, the discarded branch is not instantiated for that specialization.'],
       ['SFINAE and std::enable_if', 'Substitution failure in the immediate context removes a candidate instead of causing an error. std::enable_if supports this pattern. Concepts often make the same requirement clearer.'],
-    ], ['Type or value', 'Evaluate condition', 'Select branch', 'Check at build time'], example(['iostream', 'type_traits'], `consteval int square(int x) { return x * x; }
+    ], ['Type or value', 'Evaluate condition', 'Select branch', 'Check at build time'], example(['visualize.hpp', 'iostream', 'type_traits'], `consteval int square(int x) { return x * x; }
 constinit int base = square(4);
 
 template<class T>
@@ -161,6 +169,7 @@ constexpr int category(T) {
 
 int main() {
     static_assert(category(7) == 1);
+    viz::watch("Compile-time base", base);
     std::cout << base << ' ' << category(2.5) << '\\n';
 }`), 'Can you later assign to a constinit int?', 'Yes, when it is not also const. constinit constrains initialization, while const constrains modification.'),
     lesson('concepts', 'C++20 Concepts & Constraints', 'A concept names a requirement for template arguments. Constraints keep an overload out of consideration when the requirements are unsatisfied.', [
