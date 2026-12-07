@@ -226,18 +226,19 @@ function conceptInfographic(topic, index) {
   if (!illustratedTrack(topic.track)) return '';
   const name = topic.concepts[index][0];
   const asset = './infographics/' + topic.id + '-' + (index + 1);
+  const revision = '?v=concept-scenes-v2';
   return `<figure class="concept-infographic">
-    <figcaption><span>${icon('layers',17)} Beginner visual example</span><span>Read the numbered process from top to bottom</span></figcaption>
-    <a class="infographic-image" href="${asset}.svg" target="_blank" rel="noopener" aria-label="Open full-size visual guide: ${escape(name)}">
+    <figcaption><span>${icon('layers',17)} Illustrated worked example</span><span>Follow the arrows, decisions, and results</span></figcaption>
+    <a class="infographic-image" href="${asset}.svg${revision}" target="_blank" rel="noopener" aria-label="Open full-size visual guide: ${escape(name)}">
       <picture>
-        <source media="(max-width: 760px)" srcset="${asset}-mobile.svg">
-        <img src="${asset}.svg" alt="${escape(name)}: definition, real-world scenario, step-by-step process, changing state, and C++ example" loading="lazy" decoding="async">
+        <source media="(max-width: 760px)" srcset="${asset}-mobile.svg${revision}">
+        <img src="${asset}.svg${revision}" alt="${escape(name)}: a separate worked scenario with a concept-specific diagram, labeled arrows, detailed steps, and concrete results" loading="lazy" decoding="async">
       </picture>
     </a>
     <div class="infographic-actions">
-      <a href="${asset}.svg" target="_blank" rel="noopener">${icon('external',15)} Open full size</a>
-      <a href="${asset}.svg" download>Download SVG image</a>
-      <a href="${asset}-mobile.svg" download>Download phone version</a>
+      <a href="${asset}.svg${revision}" target="_blank" rel="noopener">${icon('external',15)} Open full size</a>
+      <a href="${asset}.svg${revision}" download>Download SVG image</a>
+      <a href="${asset}-mobile.svg${revision}" download>Download phone version</a>
     </div>
   </figure>`;
 }

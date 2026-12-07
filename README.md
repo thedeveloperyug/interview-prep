@@ -8,6 +8,20 @@ The C++ track has nine chapters, including applied lessons from CPP-Notes on imp
 
 Selected animations show a photo editor, parcel scanner, printer and route map. The thread, parcel and printer examples also replay observations made by the running code. The guided walkthrough uses an authored scenario. The run replay uses the current program’s observations and output.
 
+## Illustrated concept guides
+
+All 156 C++ concepts and 66 Operating Systems concepts have independently authored infographic examples, each available in desktop and phone layouts. Their worked stories are separate from the animations and runnable demonstrations. Each guide explains the starting situation, the goal, the cause and effect of each step, the concrete result and a common misconception.
+
+The diagrams use the structure the concept needs: message sequences for coordination, numeric timelines for scheduling, memory and ownership maps for pointers, branching decisions, trees, transformation pipelines, cycles, comparisons and connected resource groups. They are generated as accessible SVG images with selectable text and labeled arrows.
+
+Guide content lives in `site/js/visual-guides/`; the renderer is `site/js/infographics.mjs`. Every concept must have an explicit entry. The build rejects missing examples, invalid diagram references and repeated story titles. Generate only the infographics during visual editing with:
+
+```bash
+node scripts/build.mjs --infographics-only
+```
+
+This command does not compile C++ or WebAssembly. The generated `dist/infographics/index.json` records every concept, story, diagram family and desktop/mobile image.
+
 ## Build locally
 
 Verify the lesson and concept programs with Node.js and a C++23 compiler such as GCC 13:
@@ -32,4 +46,4 @@ Curriculum lives in `site/js/cpp-*.mjs` and `site/js/curriculum.mjs`. Concept pr
 
 ## Deployment
 
-The [Pages workflow](https://github.com/thedeveloperyug/interview-prep/actions/workflows/pages.yml) verifies the native examples, builds the WebAssembly bundle, and publishes `dist/` on pushes to `main`. It uses GitHub-hosted runners.
+The [Pages workflow](https://github.com/thedeveloperyug/interview-prep/actions/workflows/pages.yml) builds the WebAssembly bundle, generates the visual assets, checks concept navigation and publishes `dist/` on pushes to `main`. Individual native example compilation is an optional local command and is not a deployment gate. The workflow uses GitHub-hosted runners.

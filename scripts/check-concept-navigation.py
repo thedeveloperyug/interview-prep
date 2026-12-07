@@ -19,6 +19,9 @@ def check_infographic_assets():
     directory = Path("dist/infographics")
     manifest = json.loads((directory / "index.json").read_text())
     entries = manifest["entries"]
+    assert manifest["revision"] == "concept-scenes-v2"
+    assert len(manifest["diagramKinds"]) == 9
+    assert len({entry["story"] for entry in entries}) == len(entries)
     assert sum(e["track"] == "cpp" for e in entries) == 156
     assert sum(e["track"] == "os" for e in entries) == 66
     assert len(entries) == manifest["conceptCount"] > 0
@@ -30,6 +33,8 @@ def check_infographic_assets():
         for version, width in (("wide", "1120"), ("mobile", "560")):
             root = ET.parse(directory / entry[version]).getroot()
             assert root.tag == svg + "svg" and root.get("width") == width
+            assert root.get("data-guide-revision") == manifest["revision"]
+            assert root.get("data-diagram-kind") == entry["diagramKind"]
             assert int(root.get("height")) > 200
             assert root.find(svg + "title").text.startswith(entry["name"])
             assert len(root.findall(".//" + svg + "text")) >= 15
@@ -62,7 +67,7 @@ def check(base):
             expect(page.locator(".infographic-actions a[download]")).to_have_count(6)
             guide = page.request.get(base + "infographics/communication-1.svg")
             assert guide.ok
-            for phrase in ("chef", "waiter", "notify_one()", "reacquires the mutex", "order 42"):
+            for phrase in ("P17", "notify_one()", "predicate", "mutex"):
                 assert phrase in guide.text()
             page.set_viewport_size({"width": 390, "height": 844})
             images.first.scroll_into_view_if_needed()

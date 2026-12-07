@@ -13,6 +13,7 @@ import { conceptGraph } from '../site/js/concept-graph.mjs';
 import { purposes } from '../site/js/stories/purposes.mjs';
 import { boards } from '../site/js/stories/boards.mjs';
 import { infographicSvg } from '../site/js/infographics.mjs';
+import { visualGuide, validateVisualGuides, guideRevision } from '../site/js/visual-guides/index.mjs';
 
 function verifyWalkthrough(topic) {
   const scenes = stories[topic.id]?.scenes;
@@ -78,6 +79,7 @@ for (const topic of lessons) {
   }
 }
 function generateInfographics() {
+  validateVisualGuides(lessons);
   mkdirSync('dist/infographics', { recursive: true });
   const entries = [];
   const illustrated = lessons.filter(illustratedTrack);
@@ -87,13 +89,16 @@ function generateInfographics() {
       const wide = stem + '.svg', mobile = stem + '-mobile.svg';
       writeFileSync('dist/infographics/' + wide, infographicSvg(topic, index));
       writeFileSync('dist/infographics/' + mobile, infographicSvg(topic, index, true));
-      entries.push({ track:topic.track.id, lesson: topic.id, concept: index + 1, name, wide, mobile });
+      const guide = visualGuide(topic, index);
+      entries.push({ track:topic.track.id, lesson: topic.id, concept: index + 1, name,
+        story: guide.story, diagramKind: guide.diagram.kind, wide, mobile });
     }
   }
   const count = illustrated.reduce((total, topic) => total + topic.concepts.length, 0);
   if (!count || entries.length !== count) throw new Error('Incomplete infographic coverage');
   writeFileSync('dist/infographics/index.json', JSON.stringify({
-    lessonCount: illustrated.length, conceptCount: count, imageCount: entries.length * 2, entries,
+    revision: guideRevision, lessonCount: illustrated.length, conceptCount: count,
+    imageCount: entries.length * 2, diagramKinds: [...new Set(entries.map(e => e.diagramKind))].sort(), entries,
   }, null, 2));
   console.log('Generated ' + entries.length + ' C++ and OS infographics in desktop and mobile sizes across ' + illustrated.length + ' lessons.');
 }
