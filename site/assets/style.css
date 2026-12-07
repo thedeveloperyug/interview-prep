@@ -632,3 +632,7 @@ a:hover .go { color: var(--accent); border-color: #62513b; }
   .concept-infographic { padding: 5px; }
   .concept-infographic figcaption, .infographic-actions { padding-inline: 3px; font-size: 12px; }
 }
+
+/* Operating Systems has a distinct visual identity without changing other tracks. */
+.hero-os { background: radial-gradient(circle at 84% 25%, #1c4c78, transparent 58%), #16233a; border-color: #355b83; }
+.hero-os .hero-tag { color: #95d5ff; background: #163653; border-color: #407099; }

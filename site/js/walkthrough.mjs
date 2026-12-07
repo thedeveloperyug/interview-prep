@@ -230,7 +230,7 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
   function choose(i) {
     concept = i;
     onConceptChange(i);
-    panel.querySelector('.guided-code-link').href = '#/cpp/lesson/'+topic.id+'/'+(i+1)+'/code';
+    panel.querySelector('.guided-code-link').href = '#/'+topic.track.id+'/lesson/'+topic.id+'/'+(i+1)+'/code';
     panel.querySelector('.save-concept').href = './diagrams/'+topic.id+'-'+(i+1)+'.gif';
     const gif = gifScenes[topic.id];
     const download = panel.querySelector('.gif-download');

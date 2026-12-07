@@ -4,7 +4,7 @@ import { escape } from './ui.mjs';
 import { stories } from './stories/index.mjs';
 import { boards } from './stories/boards.mjs';
 import { purposes } from './stories/purposes.mjs';
-import { threadFrames } from './stories/photo.mjs';
+import { illustratedScenario } from './illustrated-scenarios.mjs';
 import { conceptProgram } from './examples/index.mjs';
 
 const ink = '#172b46', muted = '#465b76', navy = '#143768';
@@ -56,9 +56,19 @@ function arrow(x, y, vertical = true, color = '#7193b7') {
 function symbol(label, x, y, color, scale = 1) {
   const name = label.toLowerCase();
   let drawing;
-  if (/mutex|lock|permit|semaphore|guard|gate/.test(name)) {
+  if (/chef|cook/.test(name)) {
+    drawing = '<path d="M9 12v5h14v-5c8-2 5-11 0-10-3-4-10-4-13 0-5-1-8 8-1 10z"/><circle cx="16" cy="21" r="5"/><path d="M6 32c0-7 20-7 20 0"/>';
+  } else if (/waiter|customer|cashier|person|passenger|student|buyer|traveler|librarian|driver/.test(name)) {
+    drawing = '<circle cx="16" cy="8" r="6"/><path d="M5 29v-5a11 11 0 0 1 22 0v5zM12 19l4 5 4-5m-4 5v5"/>';
+  } else if (/plate|dish|food|counter \/ mutex|recipe|ingredient|basket/.test(name)) {
+    drawing = '<ellipse cx="16" cy="24" rx="14" ry="4"/><path d="M5 21a11 11 0 0 1 22 0M16 8v-2m-2 0h4"/>';
+  } else if (/cpu|processor|mmu|kernel|hardware|core/.test(name)) {
+    drawing = '<rect x="6" y="6" width="20" height="20" rx="4"/><rect x="11" y="11" width="10" height="10" rx="2"/><path d="M10 2v4m6-4v4m6-4v4M10 26v4m6-4v4m6-4v4M2 10h4m-4 6h4m-4 6h4m20-12h4m-4 6h4m-4 6h4"/>';
+  } else if (/disk|storage|drive|file system/.test(name)) {
+    drawing = '<ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v18c0 6 22 6 22 0V7M5 16c0 5 22 5 22 0"/>';
+  } else if (/mutex|lock|permit|semaphore|guard|gate/.test(name)) {
     drawing = '<rect x="6" y="12" width="20" height="16" rx="4"/><path d="M10 12V8a6 6 0 0 1 12 0v4m-6 7v3"/>';
-  } else if (/queue|buffer|array|vector|heap|memory|stack|list|storage|bucket|cache|pixel|slot/.test(name)) {
+  } else if (/queue|buffer|array|vector|heap|memory|stack|list|bucket|cache|pixel|slot|frame|page table|ram|tlb/.test(name)) {
     drawing = '<rect x="2" y="8" width="28" height="16" rx="3"/><path d="M11 8v16m10-16v16"/><rect x="4" y="11" width="5" height="10" rx="1" fill="currentColor" stroke="none"/>';
   } else if (/thread|worker|consumer|producer|caller|core|owner|team|reader|writer|process|user|player/.test(name)) {
     drawing = '<circle cx="16" cy="8" r="5"/><path d="M5 27v-3a11 11 0 0 1 22 0v3zM16 19v8"/>';
@@ -77,47 +87,13 @@ function symbol(label, x, y, color, scale = 1) {
     ')" color="' + color + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + drawing + '</g>';
 }
 
-// The supplied reference asks for the whole waiting/notifying process, rather
-// than a three-box summary. Use an explicit, correct example interleaving.
-const communication = {
-  title: 'How a producer wakes a waiting consumer',
-  analogy: 'Imagine a chef (producer), a food counter (shared queue), a waiter (consumer), a key (mutex) and a bell (condition variable). The waiter sleeps when no order is ready; the chef puts food on the counter and rings the bell.',
-  regions: ['Consumer thread', 'Shared queue / mutex', 'Producer thread'],
-  steps: [
-    ['Consumer locks and checks', 'queue.empty() == true', 'The consumer owns the mutex and checks the queue. There is no work, so it cannot take a job.'],
-    ['Consumer waits', 'cv.wait(lock, predicate)', 'The predicate is false. Waiting releases the mutex and blocks the consumer, allowing the producer to acquire it.'],
-    ['Producer acquires the mutex', 'lock mutex', 'The producer now has exclusive access to the queue. The consumer is still waiting.'],
-    ['Producer adds work', 'queue.push(42)', 'With the mutex held, the producer places a new job in the shared queue. The condition is now true.'],
-    ['Producer unlocks and notifies', 'cv.notify_one()', 'The producer releases the mutex and notifies one waiter. The notification is a signal, not the data itself.'],
-    ['Consumer wakes and checks again', 'relock → !queue.empty()', 'The consumer reacquires the mutex before testing the predicate. If it is false, including after a spurious wakeup, it waits again.'],
-    ['Consumer takes the job', 'front() → pop() → unlock', 'With the predicate true, the consumer removes job 42 under the mutex, releases the lock, and can process its own job outside the critical section.'],
-  ],
-  frames: [
-    [['Running', 'Owns mutex'], ['Empty', 'Locked: consumer'], ['Not yet adding']],
-    [['Waiting / blocked'], ['Empty', 'Mutex unlocked'], ['Can acquire mutex']],
-    [['Waiting / blocked'], ['Empty', 'Locked: producer'], ['Running', 'Owns mutex']],
-    [['Waiting / blocked'], ['Job 42', 'Locked: producer'], ['Adds job 42']],
-    [['Eligible to wake'], ['Job 42', 'Mutex unlocked'], ['Unlocked', 'Sends notification']],
-    [['Running', 'Rechecks predicate'], ['Job 42', 'Locked: consumer'], ['Continues']],
-    [['Processes job 42'], ['Empty', 'Mutex unlocked'], ['Continues']],
-  ],
-};
-
+// C++ illustrations use independent everyday examples rather than the existing
+// guided animation/code stories. OS scenes are authored with their own states.
 function teachingModel(topic, index) {
+  if (topic.track.id === 'cpp') return illustratedScenario(topic,index);
   const story = stories[topic.id], scene = story?.scenes[index], model = boards[topic.id]?.[index];
-  if (!scene) throw new Error('Missing infographic scenario: ' + topic.id + '/' + index);
-  if (topic.id === 'communication' && index === 0) return {
-    scene: { title: communication.title, steps: communication.steps },
-    model: { regions: communication.regions, frames: communication.frames },
-    analogy: communication.analogy,
-  };
-  if (topic.id === 'threads' && index === 0) return {
-    scene, analogy: story.setup,
-    model: { regions: ['Main thread', 'Worker A', 'Worker B', 'Shared pixels'],
-      frames: threadFrames.map(f => [[f.main], [f.workers[0], f.locals[0]], [f.workers[1], f.locals[1]], f.pixels.map(String)]) },
-  };
-  if (!model) throw new Error('Missing infographic states: ' + topic.id + '/' + index);
-  return { scene, model, analogy: story.setup };
+  if (!scene || !model) throw new Error('Missing infographic scenario: ' + topic.id + '/' + index);
+  return { scene, model, analogy: scene.analogy || story.setup };
 }
 
 function excerpt(code, conditionVariable) {
@@ -187,7 +163,7 @@ export function infographicSvg(topic, index, portrait = false) {
   const headings = wrap(name, inner - 44, portrait ? 31 : 35);
   const titleSize = portrait ? 31 : 35;
   const kickerSize = portrait ? 15 : 17;
-  const kicker = wrap(topic.module.title + ' · C++ VISUAL GUIDE', inner - 44, kickerSize);
+  const kicker = wrap(topic.module.title + ' · ' + (topic.track.id==='os'?'OS':'C++') + ' VISUAL GUIDE', inner - 44, kickerSize);
   const headerExtra = (kicker.length - 1) * 22;
   const headerH = 64 + headerExtra + headings.length * (titleSize + 9);
   add(box(edge, y, inner, headerH, navy));
@@ -196,27 +172,42 @@ export function infographicSvg(topic, index, portrait = false) {
   y += headerH + gap;
 
   const intro = 'What is it?';
-  const analogyTitle = 'Real-world example';
+  const analogyTitle = topic.track.id==='cpp' ? 'Imagine this everyday situation' : 'Practical example';
+  const analogyText = analogy;
   if (portrait) {
     const a = paragraphPanel(intro, plain, edge, y, inner, colors[0]); add(a.markup); y += a.h + gap;
-    const b = paragraphPanel(analogyTitle, analogy + ' ' + useCase, edge, y, inner, colors[3]); add(b.markup); y += b.h + gap;
+    const b = paragraphPanel(analogyTitle, analogyText, edge, y, inner, colors[3]); add(b.markup); y += b.h + gap;
   } else {
     const half = (inner - gap) / 2;
     const a = paragraphPanel(intro, plain, edge, y, half, colors[0]);
-    const b = paragraphPanel(analogyTitle, analogy + ' ' + useCase, edge + half + gap, y, half, colors[3]);
+    const b = paragraphPanel(analogyTitle, analogyText, edge + half + gap, y, half, colors[3]);
     const h = Math.max(a.h, b.h);
     add(paragraphPanel(intro, plain, edge, y, half, colors[0], h).markup);
-    add(paragraphPanel(analogyTitle, analogy + ' ' + useCase, edge + half + gap, y, half, colors[3], h).markup);
+    add(paragraphPanel(analogyTitle, analogyText, edge + half + gap, y, half, colors[3], h).markup);
     y += h + gap;
   }
 
+  // A cast-of-characters strip makes the diagram readable before the first step.
+  // The illustrations repeat each role's color throughout the process.
+  const castGap=12, castW=(inner-2*castGap)/3;
+  const cast= model.regions.map((region,n)=>({region,theme:colors[n%colors.length],lines:wrap(region,castW-18,portrait?17:20)}));
+  const castH=86+Math.max(...cast.map(c=>c.lines.length))*(portrait?22:26);
+  cast.forEach(({region,theme,lines},n)=>{
+    const x=edge+n*(castW+castGap);
+    add(box(x,y,castW,castH,theme.fill,theme.stroke,12));
+    add('<circle cx="'+(x+castW/2)+'" cy="'+(y+39)+'" r="29" fill="#ffffff" stroke="'+theme.stroke+'" stroke-width="1.5"/>');
+    add(symbol(region,x+castW/2-23,y+16,theme.ink,1.43));
+    add(textLines(lines,x+10,y+83,portrait?17:20,theme.ink,750,false,portrait?22:26));
+  });
+  y+=castH+gap;
+
   // Each row shows one real operation, its narration, and the current values
   // of every named participant/region. Color stays consistent across steps.
-  const section = wrap('Process flow · ' + scene.title, inner - 36, portrait ? 24 : 27);
+  const section = wrap(topic.track.id==='cpp'?'How it works, step by step':'Follow the OS process', inner - 36, portrait ? 24 : 27);
   const sectionH = section.length * 35 + 45;
   add(box(edge, y, inner, sectionH, '#e0eaf8', '#aec4e1'));
   add(textLines(section, edge + 18, y + 30, portrait ? 24 : 27, navy, 750, false, 35));
-  add(textLines(['Read top to bottom · one illustrative execution'], edge + 18, y + sectionH - 14, portrait ? 16 : 18, muted, 550));
+  add(textLines(['Read top to bottom · follow the changing colored states'], edge + 18, y + sectionH - 14, portrait ? 16 : 18, muted, 550));
   y += sectionH + gap;
 
   for (const [i, [action, value, detail]] of scene.steps.entries()) {
@@ -230,7 +221,7 @@ export function infographicSvg(topic, index, portrait = false) {
     const valueY = rowY + 26 + actionLines.length * 31;
     const detailY = valueY + 19 + valueLines.length * 24 + 13;
     const descBottom = detailY + details.length * lineH - lineH + 22;
-    const columns = portrait ? Math.min(2, model.regions.length) : model.regions.length;
+    const columns = model.regions.length;
     const cellGap = 9, cellW = (stateW - (columns - 1) * cellGap) / columns;
     const cells = model.regions.map((region, n) => {
       const theme = colors[n % colors.length];
@@ -246,7 +237,7 @@ export function infographicSvg(topic, index, portrait = false) {
     const stateTop = portrait ? descBottom + 10 : rowY + 16;
     let stateBottom = stateTop + 23;
     const stateMarkup = [];
-    stateMarkup.push(textLines(['STATE AFTER THIS STEP · strong border = changed'], stateX, stateTop + 12, 14, muted, 750));
+    stateMarkup.push(textLines(['AFTER THIS STEP · bold border = changed'], stateX, stateTop + 12, 14, muted, 750));
     for (const group of groups) {
       const h = Math.max(...group.map(cell => cell.h));
       for (const [n, cell] of group.entries()) {
@@ -284,7 +275,7 @@ export function infographicSvg(topic, index, portrait = false) {
 
   // Show the practical example separately from the illustrative scenario.
   // The full, executable original remains in the adjacent website code panel.
-  const codeHeader = wrap('C++ example · selected lines from the runnable program', inner - 40, portrait ? 22 : 25);
+  const codeHeader = wrap(topic.track.id==='cpp'?'Separate C++ practice example · selected code':'Runnable C++ model · selected code', inner - 40, portrait ? 22 : 25);
   const charsPerLine = Math.floor((inner - 46) / (18 * .66));
   const codeRows = excerpt(program.code, topic.id === 'communication' && index === 0)
     .flatMap(line => {
@@ -294,7 +285,7 @@ export function infographicSvg(topic, index, portrait = false) {
     });
   const noteText = (topic.id === 'communication' && index === 0
     ? 'The diagram uses a queue to explain the idea. The runnable example uses a boolean ready flag with the same synchronization pattern. '
-    : 'The visual scenario illustrates the mechanism; the runnable program is its small C++ demonstration. ') + programNote;
+    : topic.track.id==='cpp' ? 'This practice program uses a separate example of the same concept. Open the editor for the complete code. ' : 'Open the editor for the complete code. ') + programNote;
   const noteRows = wrap(noteText, inner - 40, bodySize);
   const codeY = y + 31 + codeHeader.length * 33;
   const codeH = codeRows.length * 24 + 29;
@@ -307,15 +298,14 @@ export function infographicSvg(topic, index, portrait = false) {
   add(textLines(noteRows, edge + 20, noteY, bodySize, muted, 450, false, lineH));
   y += totalH + gap;
 
-  // Keep a second concrete example, independently labelled, for topics where
-  // the prose example uses different input from the runnable exercise.
-  const example = paragraphPanel('Another way to understand it', worked, edge, y, inner, colors[0]);
-  add(example.markup); y += example.h + edge;
+  // The lesson text already includes its own worked example. Keep the image focused
+  // on the independent illustration rather than repeating that example here.
+  y += edge;
 
   const desc = [plain, analogy, 'Participants: ' + model.regions.join(', ') + '.',
     ...scene.steps.map(([a, v, d], i) => a + ': ' + v + '. ' + d + ' State: ' +
       model.regions.map((region, n) => region + ': ' + (model.frames[i][n].join(', ') || 'empty or not applicable')).join('; ') + '.'),
-    technical, 'Runnable example: ' + noteText, worked].join(' ');
+    technical, 'Runnable example: ' + noteText].join(' ');
   return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + y +
     '" viewBox="0 0 ' + width + ' ' + y + '" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">' +
     '<title id="title">' + escape(name + ' — beginner visual guide') + '</title><desc id="desc">' + escape(desc) +

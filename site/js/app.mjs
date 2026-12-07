@@ -13,6 +13,8 @@ import { playgroundMarkup, mountPlayground } from './playground.mjs';
 import { handbookNotes, chapterLinks } from './handbook-notes.mjs';
 import { conceptProgram } from './examples/index.mjs';
 import { interviewPage, mountInterview, questions } from './interview.mjs';
+import { osQuestions } from './os-curriculum.mjs';
+const illustratedTrack = track => track.id === 'cpp' || track.id === 'os';
 
 let activeProgram;
 let playground;
@@ -54,7 +56,7 @@ function readRoute() {
   const [name, subpage, id, conceptNumber, pane] = hash.startsWith('#/') ? hash.slice(2).split('/') : [];
   if (name === 'lab' || name === 'progress') return { view: name, track: tracks[0] };
   const track = tracks.find(item => item.id === name) || tracks[0];
-  if (name === 'cpp' && subpage === 'interview') return {view:'interview',track,questionId:id};
+  if (illustratedTrack(track) && name === track.id && subpage === 'interview') return {view:'interview',track,questionId:id};
   const topic = subpage === 'lesson' && findLesson(id);
   if (topic && topic.track === track) {
     const requested = Number(conceptNumber) - 1;
@@ -84,7 +86,7 @@ function renderSidebar() {
     <nav class="side-content">
       ${inCurriculum ? `
         <a class="back-track" href="${trackHref(track)}">${icon('left', 16)} ${track.name} overview</a>
-        ${track.id==='cpp' ? navItem('C++ Interview Preparation','help','#/cpp/interview',false) : ''}
+        ${illustratedTrack(track) ? navItem(track.name+' Interview Preparation','help','#/'+track.id+'/interview',false) : ''}
         <div class="nav-heading">CURRICULUM</div>
         <div class="side-chapters">
           ${track.chapters.map((entry, index) => `
@@ -100,7 +102,8 @@ function renderSidebar() {
       ` : `
         <div class="nav-heading">WORKSPACE</div>
         ${navItem('Overview', 'home', '#/', view === 'overview' && !location.hash.startsWith('#/cpp') && track === tracks[0])}
-        ${navItem('C++ Interview Preparation', 'help', '#/cpp/interview', view === 'interview')}
+        ${navItem('C++ Interview Preparation', 'help', '#/cpp/interview', view === 'interview' && track.id === 'cpp')}
+        ${navItem('OS Interview Preparation', 'help', '#/os/interview', view === 'interview' && track.id === 'os')}
         ${navItem('Visual Lab', 'flask', '#/lab', view === 'lab')}
         ${navItem('My Progress', 'chart', '#/progress', view === 'progress')}
         <div class="nav-heading tracks-label">TECH STACKS</div>
@@ -120,7 +123,7 @@ function breadcrumb() {
   const { view, track, module, topic } = current;
   const parts = [
     ['Workspace', '#/'],
-    [view === 'interview' ? 'C++ Interview Preparation' : view === 'lab' ? 'Visual Lab' : view === 'progress' ? 'My Progress' : track.name, module ? trackHref(track) : null],
+    [view === 'interview' ? track.name+' Interview Preparation' : view === 'lab' ? 'Visual Lab' : view === 'progress' ? 'My Progress' : track.name, module ? trackHref(track) : null],
     ...(module ? [[topic ? module.title : 'Chapter ' + (track.chapters.indexOf(module) + 1), topic ? chapterHref(track, module) : null]] : []),
   ];
   return parts.map(([label, href], i) => `${i ? icon('onward', 13) : ''}${href ? `<a href="${href}">${label}</a>` : `<span>${label}</span>`}`).join('');
@@ -162,7 +165,7 @@ function chapterCard(track, module, index) {
 function labPage() {
   return `<div class="page"><div class="page-heading"><div><h1>Visual Lab</h1><p>Explore a worked example, then choose a concept to see how its state changes.</p></div></div>
     <div class="visual-grid">${Object.entries(visuals).map(visualCard).join('')}</div>
-    ${tracks[0].chapters.map(module => `<section class="dashboard-section"><div class="section-heading"><h2>${module.title}</h2></div>
+    ${tracks.filter(illustratedTrack).flatMap(track=>track.chapters).map(module => `<section class="dashboard-section"><div class="section-heading"><h2>${module.title}</h2></div>
       <div class="lab-directory">${module.lessons.map(item => `<a href="${topicHref(findLesson(item.id))}"><span><strong>${escape(item.title)}</strong><small>${escape(stories[item.id].title)}</small></span>${icon('onward', 15)}</a>`).join('')}</div></section>`).join('')}</div>`;
 }
 
@@ -175,7 +178,7 @@ function overview(track) {
   const cppVisuals = ['scanner','printer','threads'].map(key => [key,visuals[key]]);
   return `
     <div class="page dashboard">
-      <div class="page-heading"><div><h1>Learning Tracks</h1><p>Study the concepts. Run the examples. Practice for the interview.</p></div><span class="page-context"><span></span> ${track.id === 'cpp' ? 'FULL CURRICULUM' : 'STARTER TRACK'}</span></div>
+      <div class="page-heading"><div><h1>Learning Tracks</h1><p>Study the concepts. Run the examples. Practice for the interview.</p></div><span class="page-context"><span></span> ${illustratedTrack(track) ? 'FULL CURRICULUM' : 'STARTER TRACK'}</span></div>
       <section class="hero hero-${track.id}" aria-label="${track.name} track overview">
         ${track.id === 'cpp' ? `<img class="hero-art" src="./assets/cpp-chip.webp" alt="" fetchpriority="high">` : `<span class="hero-symbol">${icon(track.icon, 160)}</span>`}
         <div class="hero-content">
@@ -193,8 +196,9 @@ function overview(track) {
           <div class="visual-grid">${cppVisuals.map(visualCard).join('')}</div>
         </section>
       ` : ''}
+      ${track.id==='os' ? `<a class="interview-entry" href="#/os/interview"><span>${icon('help',22)} <strong>Operating Systems Interview Preparation</strong></span><span>${osQuestions.length} questions and answers ${icon('arrow',16)}</span></a>` : ''}
       <section class="dashboard-section" aria-labelledby="roadmap-heading">
-        <div class="section-heading"><div><h2 id="roadmap-heading">Chapter Roadmap</h2><p>${track.id === 'cpp' ? 'From your first compilation to modern systems programming.' : track.chapters[0].summary}</p></div></div>
+        <div class="section-heading"><div><h2 id="roadmap-heading">Chapter Roadmap</h2><p>${track.id === 'cpp' ? 'From your first compilation to modern systems programming.' : track.id === 'os' ? 'From your first system call to virtual memory, Linux and real-time scheduling.' : track.chapters[0].summary}</p></div></div>
         <div class="chapter-grid">${track.chapters.map((module, index) => chapterCard(track, module, index)).join('')}</div>
       </section>
     </div>`;
@@ -219,11 +223,11 @@ function diagram(topic) {
 }
 
 function conceptInfographic(topic, index) {
-  if (topic.track.id !== 'cpp') return '';
+  if (!illustratedTrack(topic.track)) return '';
   const name = topic.concepts[index][0];
   const asset = './infographics/' + topic.id + '-' + (index + 1);
   return `<figure class="concept-infographic">
-    <figcaption><span>${icon('layers',17)} Beginner visual guide</span><span>Read the process from top to bottom</span></figcaption>
+    <figcaption><span>${icon('layers',17)} Beginner visual example</span><span>Read the numbered process from top to bottom</span></figcaption>
     <a class="infographic-image" href="${asset}.svg" target="_blank" rel="noopener" aria-label="Open full-size visual guide: ${escape(name)}">
       <picture>
         <source media="(max-width: 760px)" srcset="${asset}-mobile.svg">
@@ -239,7 +243,7 @@ function conceptInfographic(topic, index) {
 }
 
 function conceptExplanation(topic, explanation) {
-  if (topic.track.id !== 'cpp') return `<p>${escape(explanation)}</p>`;
+  if (!illustratedTrack(topic.track)) return `<p>${escape(explanation)}</p>`;
   const labels = ['In simple terms', 'Example', 'Technical details'];
   return `<div class="concept-explanation">${explanation.split('\n\n').map((paragraph, i) =>
     `<p><strong class="concept-explanation-label">${escape(labels[i] || 'Further detail')}</strong>${escape(paragraph)}</p>`
@@ -269,7 +273,7 @@ function lessonPage(topic) {
           <p>Opening the editor starts a <strong>process</strong>, a running instance of the program. A <strong>thread</strong> is one sequence of instructions inside it. Each thread keeps track of its own next instruction and active function calls. The threads can reach the same image through the process’s address space.</p>
           <p>For a large photo, divide the pixels into non-overlapping ranges. Two workers can shorten the edit on a multicore CPU. On a single core the scheduler can still give the toolbar a turn between pieces of background work. Creating and scheduling threads costs time, so a real editor would often reuse workers for many photos. Four pixels here make every write easy to follow.</p>
           </section>` : ''}
-        <section class="concept-section ${track.id === 'cpp' ? 'cpp-visual-concepts' : ''}" id="concepts">
+        <section class="concept-section ${illustratedTrack(track) ? 'cpp-visual-concepts' : ''}" id="concepts">
           <h2>Core concepts</h2>
           ${topic.concepts.map(([name, explanation], i) => {
             const scene = story?.scenes[i];
@@ -288,7 +292,7 @@ function lessonPage(topic) {
             </div>`;
           }).join('')}
         </section>
-        ${track.id === 'cpp' ? `<a class="interview-entry" href="#/cpp/interview/lesson-${topic.id}"><span>${icon('help',18)} Practice this lesson’s interview question</span>${icon('arrow',16)}</a>` :
+        ${illustratedTrack(track) ? `<a class="interview-entry" href="#/${track.id}/interview/${track.id==='os'?topic.id+'-1':'lesson-'+topic.id}"><span>${icon('help',18)} Practice this lesson’s interview question${track.id==='os'?'s':''}</span>${icon('arrow',16)}</a>` :
           `<section class="practice" id="practice"><div class="practice-label">Interview question</div><h2>${escape(topic.question)}</h2><details><summary>Reveal answer</summary><p>${escape(topic.answer)}</p></details></section>`}
         ${topic.id === 'threads' ? '<p class="thread-sources">Further reading · <a href="https://man7.org/linux/man-pages/man7/pthreads.7.html">Linux thread memory</a> · <a href="https://eel.is/c++draft/thread.thread.member">C++ join semantics</a></p>' : ''}
         <div class="lesson-navigation">
@@ -355,7 +359,7 @@ function render({ focus = false } = {}) {
   renderTopbar();
   switch (current.view) {
     case 'lesson': main.innerHTML = lessonPage(current.topic); break;
-    case 'interview': main.innerHTML=interviewPage(); break;
+    case 'interview': main.innerHTML=interviewPage(current.track.id); break;
     case 'chapter': main.innerHTML = chapterPage(current.track, current.module); break;
     case 'progress': main.innerHTML = progress(); break;
     case 'lab': main.innerHTML = labPage(); break;
@@ -374,11 +378,11 @@ function render({ focus = false } = {}) {
     });
     initializing = false;
   }
-  document.title = `${current.topic?.title || current.module?.title || ({ interview: 'C++ Interview Preparation', lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
+  document.title = `${current.topic?.title || current.module?.title || ({ interview: current.track.name+' Interview Preparation', lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
   setMenu(false);
   if (current.showCode) main.querySelector('#example').scrollIntoView({ block:'start' });
   else window.scrollTo(0, 0);
-  if (current.view === 'interview') mountInterview(main,current.questionId);
+  if (current.view === 'interview') mountInterview(main,current.questionId,current.track.id);
   if (focus) (current.showCode ? main.querySelector('#example') : main).focus({preventScroll:true});
 }
 
@@ -415,8 +419,11 @@ function renderResults() {
   if(terms.length) {
     if(terms.every(term=>'c++ interview preparation questions answers'.includes(term)))
       entries.unshift({title:'C++ Interview Preparation',detail:'Question bank',href:'#/cpp/interview',icon:'help'});
-    for(const q of questions.filter(q=>terms.every(term=>q.question.toLowerCase().includes(term))).slice(0,3))
-      entries.push({title:q.question,detail:'Interview preparation / '+q.group,href:'#/cpp/interview/'+q.id,icon:'help'});
+    if(terms.every(term=>'os operating systems interview preparation questions answers'.includes(term)))
+      entries.unshift({title:'Operating Systems Interview Preparation',detail:'Question bank',href:'#/os/interview',icon:'help'});
+    for(const [bank,trackId] of [[questions,'cpp'],[osQuestions,'os']])
+      for(const q of bank.filter(q=>terms.every(term=>q.question.toLowerCase().includes(term))).slice(0,3))
+        entries.push({title:q.question,detail:'Interview preparation / '+q.group,href:'#/'+trackId+'/interview/'+q.id,icon:'help'});
   }
   results.innerHTML=entries.map(item=>`<li><a href="${item.href}"><span>${icon(item.icon,18)}</span><span><strong>${escape(item.title)}</strong><small>${escape(item.detail)}</small></span>${icon('onward',16)}</a></li>`).join('') ||
     '<li class="empty-results">No matching lessons or questions.</li>';

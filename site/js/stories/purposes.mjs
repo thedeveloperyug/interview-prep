@@ -1,7 +1,9 @@
+import { osPurposes } from '../os-curriculum.mjs';
 import { handbookPurposes } from '../handbook-labs.mjs';
 // Each entry answers why the learner would use this concept in its worked example.
 export const purposes = {
   ...handbookPurposes,
+  ...osPurposes,
   compilation: [
     'Let two map screens share the same declarations without repeating them by hand.',
     'Turn a travel-time formula into instructions a processor can run.',

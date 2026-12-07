@@ -4,6 +4,8 @@ import { lessons } from '../site/js/curriculum.mjs';
 
 import { conceptProgram, examples } from '../site/js/examples/index.mjs';
 import { questions } from '../site/js/interview.mjs';
+import { osQuestions } from '../site/js/os-curriculum.mjs';
+const illustratedTrack = topic => ['cpp','os'].includes(topic.track.id);
 import { stories } from '../site/js/stories/index.mjs';
 import { checkPixelReplay } from './check-pixel-replay.mjs';
 import { hasFilm, filmSvg } from '../site/js/scene-films.mjs';
@@ -41,7 +43,7 @@ for (const topic of lessons) {
     throw new Error(`Invalid or repeated lesson ID: ${topic.id}`);
   }
   ids.add(topic.id);
-  if (topic.track.id === 'cpp') {
+  if (illustratedTrack(topic)) {
     verifyWalkthrough(topic);
     for (const [name, explanation] of topic.concepts) {
       const parts = explanation.split('\n\n');
@@ -57,9 +59,9 @@ for (const topic of lessons) {
 }
 
 const questionIds = new Set();
-for (const question of questions) {
+for (const [trackId, bank] of [['cpp',questions],['os',osQuestions]]) for (const question of bank) {
   const [lessonId, number] = question.path.split('/');
-  const lesson = lessons.find(item => item.id === lessonId && item.track.id === 'cpp');
+  const lesson = lessons.find(item => item.id === lessonId && item.track.id === trackId);
   if (!lesson || (number && !lesson.concepts[Number(number)-1]) || questionIds.has(question.id) || !question.answer.trim()) {
     throw new Error('Invalid interview question or practice link: ' + question.id);
   }
@@ -78,22 +80,22 @@ for (const topic of lessons) {
 function generateInfographics() {
   mkdirSync('dist/infographics', { recursive: true });
   const entries = [];
-  const cpp = lessons.filter(topic => topic.track.id === 'cpp');
-  for (const topic of cpp) {
+  const illustrated = lessons.filter(illustratedTrack);
+  for (const topic of illustrated) {
     for (const [index, [name]] of topic.concepts.entries()) {
       const stem = topic.id + '-' + (index + 1);
       const wide = stem + '.svg', mobile = stem + '-mobile.svg';
       writeFileSync('dist/infographics/' + wide, infographicSvg(topic, index));
       writeFileSync('dist/infographics/' + mobile, infographicSvg(topic, index, true));
-      entries.push({ lesson: topic.id, concept: index + 1, name, wide, mobile });
+      entries.push({ track:topic.track.id, lesson: topic.id, concept: index + 1, name, wide, mobile });
     }
   }
-  const count = cpp.reduce((total, topic) => total + topic.concepts.length, 0);
+  const count = illustrated.reduce((total, topic) => total + topic.concepts.length, 0);
   if (!count || entries.length !== count) throw new Error('Incomplete infographic coverage');
   writeFileSync('dist/infographics/index.json', JSON.stringify({
-    lessonCount: cpp.length, conceptCount: count, imageCount: entries.length * 2, entries,
+    lessonCount: illustrated.length, conceptCount: count, imageCount: entries.length * 2, entries,
   }, null, 2));
-  console.log('Generated ' + entries.length + ' C++ infographics in desktop and mobile sizes across ' + cpp.length + ' lessons.');
+  console.log('Generated ' + entries.length + ' C++ and OS infographics in desktop and mobile sizes across ' + illustrated.length + ' lessons.');
 }
 
 // Useful for fast visual-content development, without compiling C++ or WebAssembly.

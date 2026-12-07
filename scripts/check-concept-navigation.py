@@ -19,6 +19,8 @@ def check_infographic_assets():
     directory = Path("dist/infographics")
     manifest = json.loads((directory / "index.json").read_text())
     entries = manifest["entries"]
+    assert sum(e["track"] == "cpp" for e in entries) == 156
+    assert sum(e["track"] == "os" for e in entries) == 66
     assert len(entries) == manifest["conceptCount"] > 0
     assert len({entry["lesson"] for entry in entries}) == manifest["lessonCount"]
     paths = {entry[version] for entry in entries for version in ("wide", "mobile")}
@@ -60,14 +62,28 @@ def check(base):
             expect(page.locator(".infographic-actions a[download]")).to_have_count(6)
             guide = page.request.get(base + "infographics/communication-1.svg")
             assert guide.ok
-            for phrase in ("Consumer waits", "Producer unlocks and notifies",
-                           "Consumer takes the job", "Shared queue / mutex"):
+            for phrase in ("chef", "waiter", "notify_one()", "reacquires the mutex", "order 42"):
                 assert phrase in guide.text()
             page.set_viewport_size({"width": 390, "height": 844})
             images.first.scroll_into_view_if_needed()
             page.wait_for_function("document.querySelector('.concept-infographic img').naturalWidth === 560")
             page.set_viewport_size({"width": 1280, "height": 720})
 
+            page.goto(base + "#/os")
+            expect(page.get_by_role("heading", name="Operating Systems Interview Prep")).to_be_visible()
+            expect(page.locator(".chapter-card")).to_have_count(9)
+            page.goto(base + "#/os/lesson/os-paging")
+            expect(page.locator(".concept-explanation")).to_have_count(3)
+            expect(page.locator(".concept-infographic img")).to_have_count(3)
+            page.locator(".scene-select").select_option("1")
+            expect(page.locator(".guided-code-link")).to_have_attribute("href", "#/os/lesson/os-paging/2/code")
+            page.goto(base + "#/os/interview")
+            expect(page.get_by_role("heading", name="Operating Systems Interview Preparation")).to_be_visible()
+            expect(page.locator("#qa-count")).to_contain_text("66 of 66")
+            page.locator("#qa-search").fill("Does the offset change")
+            expect(page.locator("#qa-count")).to_contain_text("1 of 66")
+            page.locator(".interview-question summary").click()
+            expect(page.locator(".interview-answer a")).to_have_attribute("href", "#/os/lesson/os-paging/1/code")
             page.goto(base + "#/cpp/lesson/adapters/2/code")
             title = page.locator("#playground-title")
             editor = page.locator(".code-input")
