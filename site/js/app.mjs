@@ -1,3 +1,5 @@
+import { applicationsPage, tradingLabPage, mountTradingWalk } from './trading/pages.mjs';
+import { tradingLabs, coreAreas, labHref, sourceFile } from './trading/catalog.mjs';
 import { tracks, lessons, lessonsFor } from './curriculum.mjs';
 import { escape, highlight, icon, visuals } from './ui.mjs';
 
@@ -56,6 +58,11 @@ function readRoute() {
   const [name, subpage, id, conceptNumber, pane] = hash.startsWith('#/') ? hash.slice(2).split('/') : [];
   if (name === 'lab' || name === 'progress') return { view: name, track: tracks[0] };
   const track = tracks.find(item => item.id === name) || tracks[0];
+  if (name === 'cpp' && subpage === 'applications') {
+    if (!id) return { view: 'applications', track };
+    const lab = tradingLabs.find(item => item.id === id);
+    return lab ? { view: 'application', lab, track, showCode: conceptNumber === 'code' } : { view: 'missing', track };
+  }
   if (illustratedTrack(track) && name === track.id && subpage === 'interview') return {view:'interview',track,questionId:id};
   const topic = subpage === 'lesson' && findLesson(id);
   if (topic && topic.track === track) {
@@ -87,6 +94,7 @@ function renderSidebar() {
       ${inCurriculum ? `
         <a class="back-track" href="${trackHref(track)}">${icon('left', 16)} ${track.name} overview</a>
         ${illustratedTrack(track) ? navItem(track.name+' Interview Preparation','help','#/'+track.id+'/interview',false) : ''}
+        ${track.id==='cpp' ? navItem('C++ Example Applications','boxes','#/cpp/applications') : ''}
         <div class="nav-heading">CURRICULUM</div>
         <div class="side-chapters">
           ${track.chapters.map((entry, index) => `
@@ -103,6 +111,7 @@ function renderSidebar() {
         <div class="nav-heading">WORKSPACE</div>
         ${navItem('Overview', 'home', '#/', view === 'overview' && !location.hash.startsWith('#/cpp') && track === tracks[0])}
         ${navItem('C++ Interview Preparation', 'help', '#/cpp/interview', view === 'interview' && track.id === 'cpp')}
+        ${navItem('C++ Example Applications','boxes','#/cpp/applications', view === 'application' || view === 'applications')}
         ${navItem('OS Interview Preparation', 'help', '#/os/interview', view === 'interview' && track.id === 'os')}
         ${navItem('Visual Lab', 'flask', '#/lab', view === 'lab')}
         ${navItem('My Progress', 'chart', '#/progress', view === 'progress')}
@@ -123,7 +132,8 @@ function breadcrumb() {
   const { view, track, module, topic } = current;
   const parts = [
     ['Workspace', '#/'],
-    [view === 'interview' ? track.name+' Interview Preparation' : view === 'lab' ? 'Visual Lab' : view === 'progress' ? 'My Progress' : track.name, module ? trackHref(track) : null],
+    [view === 'application' || view === 'applications' ? 'C++ Example Applications' : view === 'interview' ? track.name+' Interview Preparation' : view === 'lab' ? 'Visual Lab' : view === 'progress' ? 'My Progress' : track.name, view === 'application' ? '#/cpp/applications' : module ? trackHref(track) : null],
+    ...(current.lab ? [[current.lab.title, null]] : []),
     ...(module ? [[topic ? module.title : 'Chapter ' + (track.chapters.indexOf(module) + 1), topic ? chapterHref(track, module) : null]] : []),
   ];
   return parts.map(([label, href], i) => `${i ? icon('onward', 13) : ''}${href ? `<a href="${href}">${label}</a>` : `<span>${label}</span>`}`).join('');
@@ -190,6 +200,7 @@ function overview(track) {
         <a class="hero-progress" href="#/progress">${progressRing(pct(done, all.length))}<span><strong>Your progress</strong><small>${done} of ${all.length} lessons</small></span></a>
       </section>
       ${track.id === 'cpp' ? `
+        <a class="interview-entry" href="#/cpp/applications"><span>${icon('boxes',22)} <strong>C++ Example Applications</strong></span><span>Trading systems &amp; eight core interview areas ${icon('arrow',16)}</span></a>
         <a class="interview-entry" href="#/cpp/interview"><span>${icon('help',22)} <strong>C++ Interview Preparation</strong></span><span>${questions.length} questions and answers ${icon('arrow',16)}</span></a>
         <section class="dashboard-section" aria-labelledby="lab-heading">
           <div class="section-heading"><div><h2 id="lab-heading">Visual Lab</h2><p>See what happens under the hood.</p></div><a class="secondary-link" href="#/lab">All visualizations ${icon('arrow', 16)}</a></div>
@@ -267,6 +278,8 @@ function lessonPage(topic) {
     </header>
     ${story ? walkthroughMarkup(topic) : diagram(topic)}
     <div id="lesson-playground"></div>
+    ${track.id === 'cpp' ? coreAreas.filter(area => area.links.some(([,path])=>path.split('/')[0] === topic.id)).map(area =>
+      `<a class="interview-entry" href="${labHref(area)}"><span>${icon(area.icon,18)} <strong>${escape(area.title)}</strong></span><span>Low-latency example ${icon('arrow',15)}</span></a>`).join('') : ''}
     ${reading ? `<aside class="handbook-note"><h2>From the C++ handbook</h2><p>${escape(reading[1])}</p><a href="https://github.com/thedeveloperyug/CPP-Notes/blob/ed82a3173bce66608df1f772e2b5d517a0c2ca3f/README.md#${chapterLinks[reading[0]]}">Read chapter ${reading[0]} in CPP-Notes ${icon('external',13)}</a></aside>` : ''}
     <div class="lesson-layout lesson-reading">
       <article class="lesson-copy">
@@ -335,6 +348,26 @@ function showProgram(topic, index) {
   };
 }
 
+async function showTradingProgram(route) {
+  const holder = main.querySelector('#trade-playground');
+  try {
+    const response = await fetch('./' + sourceFile(route.lab));
+    if (!response.ok) throw new Error('Source unavailable');
+    const code = await response.text();
+    if (current !== route) return;
+    activeProgram = { ...route.lab, code, threading: !!route.lab.threading };
+    holder.innerHTML = playgroundMarkup(activeProgram);
+    const section = holder.querySelector('#example');
+    playground = mountPlayground(section, activeProgram);
+    if (route.showCode) { section.scrollIntoView(); section.focus({preventScroll:true}); }
+    resumePendingRun();
+  } catch {
+    if (current !== route) return;
+    holder.innerHTML = '<p role="alert">The C++ source could not load. <button class="button">Try again</button></p>';
+    holder.querySelector('button').onclick = () => showTradingProgram(route);
+  }
+}
+
 function codeHref(topic,index) {
   return topicHref(topic) + (index < 0 ? '' : '/' + (index+1)) + '/code';
 }
@@ -359,6 +392,8 @@ function render({ focus = false } = {}) {
   renderSidebar();
   renderTopbar();
   switch (current.view) {
+    case 'applications': main.innerHTML = applicationsPage(); break;
+    case 'application': main.innerHTML = tradingLabPage(current.lab); break;
     case 'lesson': main.innerHTML = lessonPage(current.topic); break;
     case 'interview': main.innerHTML=interviewPage(current.track.id); break;
     case 'chapter': main.innerHTML = chapterPage(current.track, current.module); break;
@@ -366,6 +401,10 @@ function render({ focus = false } = {}) {
     case 'lab': main.innerHTML = labPage(); break;
     case 'missing': main.innerHTML = '<div class="page"><h1>Lesson unavailable</h1><p>Find the topic in the curriculum.</p><a class="button primary" href="#/">Open overview</a></div>'; break;
     default: main.innerHTML = overview(current.track);
+  }
+  if (current.lab) {
+    walkthrough = mountTradingWalk(main, current.lab);
+    showTradingProgram(current);
   }
   if (current.topic) showProgram(current.topic,current.fullExample ? -1 : current.concept);
   if (current.topic && stories[current.topic.id]) {
@@ -379,12 +418,12 @@ function render({ focus = false } = {}) {
     });
     initializing = false;
   }
-  document.title = `${current.topic?.title || current.module?.title || ({ interview: current.track.name+' Interview Preparation', lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
+  document.title = `${current.lab?.title || current.topic?.title || current.module?.title || ({ applications: 'C++ Example Applications', interview: current.track.name+' Interview Preparation', lab: 'Visual Lab', progress: 'My Progress' }[current.view] ?? current.track.title)} · Interview Prep`;
   setMenu(false);
-  if (current.showCode) main.querySelector('#example').scrollIntoView({ block:'start' });
+  if (current.showCode && !current.lab) main.querySelector('#example').scrollIntoView({ block:'start' });
   else window.scrollTo(0, 0);
   if (current.view === 'interview') mountInterview(main,current.questionId,current.track.id);
-  if (focus) (current.showCode ? main.querySelector('#example') : main).focus({preventScroll:true});
+  if (focus) (current.showCode && !current.lab ? main.querySelector('#example') : main).focus({preventScroll:true});
 }
 
 function setMenu(open) {
@@ -418,6 +457,12 @@ function renderResults() {
       href:index<0?topicHref(topic):codeHref(topic,index), icon:topic.track.icon };
   });
   if(terms.length) {
+    const appMatches = tradingLabs.filter(lab =>
+      terms.every(term => (lab.title+' '+lab.blurb+' '+lab.parts.flat().join(' ')).toLowerCase().includes(term)));
+    appMatches.sort((a,b)=>Number(terms.every(t=>b.title.toLowerCase().includes(t)))-Number(terms.every(t=>a.title.toLowerCase().includes(t))));
+    entries.unshift(...appMatches.slice(0,3).map(lab=>({title:lab.title,detail:'C++ Example Applications',href:labHref(lab),icon:lab.icon})));
+    if (terms.every(t=>'c++ example applications trading engine'.includes(t)))
+      entries.unshift({title:'C++ Example Applications',detail:'Trading systems and core interview areas',href:'#/cpp/applications',icon:'boxes'});
     if(terms.every(term=>'c++ interview preparation questions answers'.includes(term)))
       entries.unshift({title:'C++ Interview Preparation',detail:'Question bank',href:'#/cpp/interview',icon:'help'});
     if(terms.every(term=>'os operating systems interview preparation questions answers'.includes(term)))
@@ -488,6 +533,11 @@ document.addEventListener('click', async event => {
   const anchor = event.target.closest('[data-anchor]');
   if (anchor) {
     event.preventDefault();
+    if (current.lab && anchor.dataset.anchor === 'example') {
+      current.showCode = true;
+      history.replaceState(null, '', labHref(current.lab) + '/code');
+      if (!document.getElementById('example')) document.getElementById('trade-playground')?.scrollIntoView();
+    }
     if (current.topic && anchor.dataset.anchor === 'example') history.replaceState(null, '', codeHref(current.topic,current.fullExample?-1:current.concept));
     const target = document.getElementById(anchor.dataset.anchor);
     target?.setAttribute('tabindex', '-1');
@@ -526,11 +576,16 @@ document.addEventListener('click', async event => {
 });
 
 window.addEventListener('hashchange', () => render({ focus: true }));
+function resumePendingRun() {
+  try {
+    const pending = sessionStorage.getItem('interview-prep-run-after-reload');
+    if (!pending) return;
+    sessionStorage.removeItem('interview-prep-run-after-reload');
+    if (pending === activeProgram?.id) {
+      main.querySelector('#example').scrollIntoView();
+      playground.run(true);
+    }
+  } catch {}
+}
 render();
-try {
-  const pending = sessionStorage.getItem('interview-prep-run-after-reload');
-  if (pending) sessionStorage.removeItem('interview-prep-run-after-reload');
-  if (activeProgram && pending === activeProgram.id) {
-    main.querySelector('#example').scrollIntoView(); playground.run(true);
-  }
-} catch {}
+if (!current.lab) resumePendingRun();

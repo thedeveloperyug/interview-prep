@@ -8,6 +8,7 @@ from shutil import which
 from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
+from check_trading import check_trading
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -117,6 +118,7 @@ def check(base):
             # This program deliberately omits a newline at the end of stdout.
             page.locator(".run-button").click()
             expect(page.locator(".output")).to_have_text("12 minutes", timeout=20000)
+            check_trading(page, base)
         finally:
             browser.close()
 

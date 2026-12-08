@@ -1,3 +1,4 @@
+import { tradingGraphic } from './trading/graphics.mjs';
 import { recordedIllustration } from './scene-films.mjs';
 import { escape, icon } from './ui.mjs';
 
@@ -271,7 +272,7 @@ export function mountReplay(host, records, programId) {
           (state.total > 32 ? '<small>First 32 pixel values shown.</small>' : '') +
           `<figure class="photo-preview"><canvas width="600" height="220" role="img" aria-label="Photo preview with the recorded brightness change applied to each band"></canvas>
       <figcaption>Each pixel’s change brightens one band of this photo. <a href="https://images.nasa.gov/details/as08-14-2383" target="_blank" rel="noreferrer">Earthrise · NASA</a></figcaption></figure>`
-        : recordedIllustration(programId,state,event) + watchGraph(state, event)) +
+        : tradingGraphic(programId,state.printed) + recordedIllustration(programId,state,event) + watchGraph(state, event)) +
       `<div class="replay-caption" aria-live="off"><strong>${escape(title)}</strong><p>${escape(copy)}</p></div>`;
     if (state.photo) paintPhoto(view.querySelector('canvas'), state);
     range.value = frame;

@@ -4,6 +4,8 @@ import { lessons } from '../site/js/curriculum.mjs';
 
 import { conceptProgram, examples } from '../site/js/examples/index.mjs';
 import { questions } from '../site/js/interview.mjs';
+import { tradingSource } from './trading-source.mjs';
+import { tradingLabs, sourceFile } from '../site/js/trading/catalog.mjs';
 import { osQuestions } from '../site/js/os-curriculum.mjs';
 const illustratedTrack = topic => ['cpp','os'].includes(topic.track.id);
 import { stories } from '../site/js/stories/index.mjs';
@@ -69,6 +71,16 @@ for (const [trackId, bank] of [['cpp',questions],['os',osQuestions]]) for (const
   questionIds.add(question.id);
 }
 const programs = [...lessons];
+for (const lab of tradingLabs) {
+  if (ids.has(lab.id)) throw new Error('Duplicate lab ID: ' + lab.id);
+  ids.add(lab.id);
+  for (const [, path] of lab.links) {
+    const [lessonId, index] = path.split('/');
+    if (!lessons.find(item => item.track.id === 'cpp' && item.id === lessonId)?.concepts[Number(index)-1])
+      throw new Error('Invalid related concept: ' + lab.id + ' / ' + path);
+  }
+  programs.push({ id: lab.id, threading: !!lab.threading, code: tradingSource(lab) });
+}
 for (const topic of lessons) {
   const sources = new Set();
   for (const [i] of topic.concepts.entries()) {
@@ -103,9 +115,15 @@ function generateInfographics() {
   console.log('Generated ' + entries.length + ' C++ and OS infographics in desktop and mobile sizes across ' + illustrated.length + ' lessons.');
 }
 
+function copySite() {
+  cpSync('site', 'dist', { recursive: true });
+  const session = programs.find(program => program.id === 'trading-session');
+  writeFileSync('dist/' + sourceFile(session), session.code);
+}
+
 // Useful for fast visual-content development, without compiling C++ or WebAssembly.
 if (process.argv.includes('--infographics-only')) {
-  cpSync('site', 'dist', { recursive: true });
+  copySite();
   generateInfographics();
   process.exit(0);
 }
@@ -129,7 +147,7 @@ if (nativeOnly) {
   process.exit(0);
 }
 
-cpSync('site', 'dist', { recursive: true });
+copySite();
 generateInfographics();
 mkdirSync('dist/diagrams', { recursive: true });
 for (const [id, story] of Object.entries(stories)) {
