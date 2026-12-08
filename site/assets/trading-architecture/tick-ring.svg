@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 588" width="560" height="588" role="img" aria-labelledby="title desc">
+<title id="title">How four trays pass a price between two threads</title>
+<desc id="desc">The producer parses sequence, price and size before publishing a slot. A four-slot ring has room for three queued items. When the fourth tick arrives the demo counts a drop. The consumer reads and releases each slot and detects the missing sequence when tick 5 arrives.</desc>
+<rect x="1" y="1" width="558" height="586" rx="18" fill="#101c2a" stroke="#35495b" stroke-width="2"/>
+<text x="24" y="44" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="710" font-size="26" text-anchor="start">One writer, one reader</text>
+<text x="24" y="80" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Network thread owns write</text>
+<rect x="24" y="96" width="510" height="67" rx="8" fill="#172a3b" stroke="#436581" stroke-width="2"/>
+<text x="40" y="126" fill="#8bcbff" font-family="ui-monospace, monospace" font-weight="600" font-size="22" text-anchor="start">“1,101,4”</text>
+<path d="M194 119 L237 119 M228.0 114.0 L237 119 L228.0 124.0" fill="none" stroke="#8bcbff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="253" y="127" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="22" text-anchor="start">Tick #1</text>
+<text x="40" y="151" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">parse() reads sequence, price and size.</text>
+<path d="M279 169 L279 202 M284.0 193.0 L279 202 L274.0 193.0" fill="none" stroke="#86e4c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="233" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Shared ring after three writes</text>
+<rect x="24" y="252" width="118" height="88" rx="8" fill="#285347" stroke="#86e4c7" stroke-width="2"/><text x="34" y="279" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Slot 0</text><text x="34" y="318" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="640" font-size="24" text-anchor="start">#1</text>
+<rect x="154" y="252" width="118" height="88" rx="8" fill="#285347" stroke="#86e4c7" stroke-width="2"/><text x="164" y="279" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Slot 1</text><text x="164" y="318" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="640" font-size="24" text-anchor="start">#2</text>
+<rect x="284" y="252" width="118" height="88" rx="8" fill="#285347" stroke="#86e4c7" stroke-width="2"/><text x="294" y="279" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Slot 2</text><text x="294" y="318" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="640" font-size="24" text-anchor="start">#3</text>
+<rect x="414" y="252" width="118" height="88" rx="8" fill="#172a3b" stroke="#658199" stroke-width="2"/><text x="424" y="279" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Slot 3</text><text x="424" y="318" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="640" font-size="24" text-anchor="start">empty</text>
+<text x="27" y="368" fill="#8bcbff" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="18" text-anchor="start">read</text>
+<path d="M85 365 L85 345 M80.0 354.0 L85 345 L90.0 354.0" fill="none" stroke="#8bcbff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="421" y="368" fill="#ffcf84" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="18" text-anchor="start">write</text>
+<path d="M487 365 L487 345 M482.0 354.0 L487 345 L492.0 354.0" fill="none" stroke="#ffcf84" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="405" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">One slot stays empty to distinguish full from empty.</text>
+<path d="M279 423 L279 455 M284.0 446.0 L279 455 L274.0 446.0" fill="none" stroke="#86e4c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="487" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Strategy thread owns read</text>
+<text x="24" y="519" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="20" text-anchor="start">pop() copies #1, then releases slot 0.</text>
+<path d="M24 535 H536" fill="none" stroke="#3b5266" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="566" fill="#ffcf84" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Full ring drops #4. Seeing #5 exposes the gap.</text>
+</svg>

@@ -4,6 +4,7 @@ import { lessons } from '../site/js/curriculum.mjs';
 
 import { conceptProgram, examples } from '../site/js/examples/index.mjs';
 import { questions } from '../site/js/interview.mjs';
+import { publishApplicationEntries } from './application-entries.mjs';
 import { tradingSource } from './trading-source.mjs';
 import { tradingLabs, sourceFile } from '../site/js/trading/catalog.mjs';
 import { osQuestions } from '../site/js/os-curriculum.mjs';
@@ -125,6 +126,7 @@ function copySite() {
 if (process.argv.includes('--infographics-only')) {
   copySite();
   generateInfographics();
+  publishApplicationEntries();
   process.exit(0);
 }
 
@@ -203,3 +205,5 @@ ${commands.join('\n')}
   run('em++', ['-Isite/lab', '-std=c++23', '-O2', '-fexceptions', '-sMODULARIZE', '-sENVIRONMENT=worker', '-sEXIT_RUNTIME=1',
     '-sINCOMING_MODULE_JS_API=arguments,print,printErr,onAbort', ...threadFlags, sourcePath, '-o', `dist/runner/${runner}.mjs`]);
 }
+
+publishApplicationEntries();

@@ -24,7 +24,7 @@ This command does not compile C++ or WebAssembly. The generated `dist/infographi
 
 ## Trading applications
 
-[Open C++ Example Applications](https://thedeveloperyug.github.io/interview-prep/#/cpp/applications) for the order book, market-data ring, callback dispatcher, risk gateway, latency model and end-to-end engine. Each has downloadable C++ source and an editable replay. The eight core guides link these designs to the existing concept lessons. Latency figures in the budget lab are editable assumptions.
+[Open C++ Example Applications](https://thedeveloperyug.github.io/interview-prep/applications/) for the order book, market-data ring, callback dispatcher, risk gateway, latency model and end-to-end engine. Each has downloadable C++ source and an editable replay. The eight core guides link these designs to the existing concept lessons. Latency figures in the budget lab are editable assumptions.
 
 The end-to-end download combines the same four component implementations in `site/applications/` with `examples/trading/session-main.cpp` during the build.
 

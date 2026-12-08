@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 693" width="560" height="693" role="img" aria-labelledby="title desc">
+<title id="title">Who owns each step of the local trading replay</title>
+<desc id="desc">A network worker parses hard-coded packets into a ring. The main consumer rejects a missing sequence, creates an offer at the simulated venue and dispatches the quote. Router reserves two shares in Gateway, submits only an accepted order, reads the remaining shares and updates the account. This is a one-process replay.</desc>
+<rect x="1" y="1" width="558" height="691" rx="18" fill="#101c2a" stroke="#35495b" stroke-width="2"/>
+<text x="24" y="44" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="710" font-size="26" text-anchor="start">A packet through a local venue</text>
+<text x="24" y="79" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Feed worker</text>
+<rect x="24" y="94" width="509" height="60" rx="8" fill="#172a3b" stroke="#658199" stroke-width="2"/>
+<text x="40" y="131" fill="#8bcbff" font-family="ui-monospace, monospace" font-weight="600" font-size="21" text-anchor="start">“1,103,3”</text>
+<path d="M187 121 L242 121 M233.0 116.0 L242 121 L233.0 126.0" fill="none" stroke="#8bcbff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="260" y="131" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="20" text-anchor="start">parse into the ring</text>
+<path d="M279 160 L279 181 M284.0 172.0 L279 181 L274.0 172.0" fill="none" stroke="#86e4c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="209" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Main thread owns the decisions</text>
+<rect x="24" y="225" width="509" height="75" rx="8" fill="#302b2b" stroke="#7f6952" stroke-width="2"/>
+<text x="40" y="254" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="20" text-anchor="start">Check the sequence before sending a quote.</text>
+<text x="40" y="283" fill="#ffcf84" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">A jump from #2 to #4 holds later decisions.</text>
+<path d="M279 306 L279 327 M284.0 318.0 L279 327 L274.0 318.0" fill="none" stroke="#86e4c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="356" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="20" text-anchor="start">Load the offer in the simulated venue book.</text>
+<text x="24" y="385" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="19" text-anchor="start">Dispatcher passes the quote to Midpoint and Router.</text>
+<path d="M279 399 L279 420 M284.0 411.0 L279 420 L274.0 411.0" fill="none" stroke="#86e4c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="447" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Router asks for two shares</text>
+<rect x="24" y="465" width="238" height="90" rx="9" fill="#172a3b" stroke="#658199" stroke-width="2"/>
+<rect x="299" y="465" width="234" height="90" rx="9" fill="#172a3b" stroke="#658199" stroke-width="2"/>
+<path d="M267 510 L294 510 M285.0 505.0 L294 510 L285.0 515.0" fill="none" stroke="#86e4c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="38" y="495" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Gateway</text>
+<text x="38" y="522" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Reserve 2 buys.</text>
+<text x="38" y="545" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Pass accepted order.</text>
+<text x="313" y="495" fill="#c8baff" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="650" font-size="19" text-anchor="start">Venue book</text>
+<text x="313" y="522" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Offer 3 at 103.</text>
+<text x="313" y="545" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Match 2 at 103.</text>
+<path d="M415 556 v22 H145" fill="none" stroke="#86e4c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M145 578 L145 557 M140.0 566.0 L145 557 L150.0 566.0" fill="none" stroke="#86e4c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="24" y="615" fill="#f3f7fa" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="21" text-anchor="start">Router reports the fill to Gateway.</text>
+<text x="24" y="646" fill="#86e4c7" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">Filled position 2 · open buys 0</text>
+<text x="24" y="674" fill="#c4d3e2" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="400" font-size="18" text-anchor="start">All packets and venue replies are simulated locally.</text>
+</svg>

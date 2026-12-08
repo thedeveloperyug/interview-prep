@@ -1,3 +1,5 @@
+import { fieldNotes } from './trading/field-notes.mjs';
+import { mountCodeReading } from './trading/reading.mjs';
 import { applicationsPage, tradingLabPage, mountTradingWalk } from './trading/pages.mjs';
 import { tradingLabs, coreAreas, labHref, sourceFile } from './trading/catalog.mjs';
 import { tracks, lessons, lessonsFor } from './curriculum.mjs';
@@ -359,6 +361,7 @@ async function showTradingProgram(route) {
     holder.innerHTML = playgroundMarkup(activeProgram);
     const section = holder.querySelector('#example');
     playground = mountPlayground(section, activeProgram);
+    if (fieldNotes[route.lab.id]) mountCodeReading(main, fieldNotes[route.lab.id], code);
     if (route.showCode) { section.scrollIntoView(); section.focus({preventScroll:true}); }
     resumePendingRun();
   } catch {
