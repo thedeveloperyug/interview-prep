@@ -284,7 +284,8 @@ a:hover .go { color: var(--accent); border-color: #62513b; }
   .page { padding: 24px 17px 46px; }
 }
 @media (max-width: 620px) {
-  .crumb a, .crumb a + svg, .search-trigger kbd, .search-trigger span, .page-context { display: none; }
+  .crumb a:not(:last-child), .crumb svg, .search-trigger kbd, .search-trigger span, .page-context { display: none; }
+  .crumb a:last-child { overflow: hidden; text-overflow: ellipsis; }
   .search-trigger { width: 34px; height: 34px; justify-content: center; padding: 0; }
   .hero { display: block; padding: 19px 15px 13px; min-height: 0; }
   .hero::before { background: linear-gradient(90deg, #161b26 12%, #161b26e6 43%, #14192154 100%), linear-gradient(0deg, #121722 0%, #11182308 100%); }
