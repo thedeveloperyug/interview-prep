@@ -541,7 +541,7 @@ export function storyArt(id, step = 0, { animate = false, compact = false } = {}
   const { title, caption } = storyFrames[id][index];
   // Compact cards omit the footer to keep the primary action prominent.
   const height = compact ? 230 : 280;
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="ts-story" data-story="${id}" data-step="${index + 1}" data-playing="${animate}" viewBox="0 0 520 ${height}" width="520" height="${height}" style="display:block;width:100%;height:auto;border-radius:8px;overflow:hidden" role="img" aria-label="${escape(title + '. ' + caption)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="ts-story" data-story="${id}" data-step="${index + 1}" data-playing="${animate}" viewBox="0 0 520 ${height}" width="520" height="${height}" style="display:block;border-radius:8px;overflow:hidden" role="img" aria-label="${escape(title + '. ' + caption)}">
     <title>${escape(title)}</title><desc>${escape(caption)}</desc>
     ${animate ? `<style>${motionStyles}</style>` : ''}
     ${rect(0, 0, 520, 280, paper)}${scenes[id](index)}

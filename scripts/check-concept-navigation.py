@@ -9,6 +9,7 @@ from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 from check_trading import check_trading
+from check_track_films import check_track_films
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -119,6 +120,7 @@ def check(base):
             page.locator(".run-button").click()
             expect(page.locator(".output")).to_have_text("12 minutes", timeout=20000)
             check_trading(page, base)
+            check_track_films(page, base)
         finally:
             browser.close()
 

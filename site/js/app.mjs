@@ -8,10 +8,9 @@ import { escape, highlight, icon, visuals } from './ui.mjs';
 import { stories } from './stories/index.mjs';
 import { mountWalkthrough, walkthroughMarkup } from './walkthrough.mjs';
 
-import { purposes } from './stories/purposes.mjs';
-import { boards } from './stories/boards.mjs';
-import { hasFilm, filmSvg } from './scene-films.mjs';
-import { responsiveGraph } from './concept-graph.mjs';
+import { illustratedConcept } from './concept-films/index.mjs';
+import { filmFrame } from './concept-films/render.mjs';
+import checkpoints from './concept-films/checkpoints.mjs';
 import { playgroundMarkup, mountPlayground } from './playground.mjs';
 
 import { handbookNotes, chapterLinks } from './handbook-notes.mjs';
@@ -19,6 +18,7 @@ import { conceptProgram } from './examples/index.mjs';
 import { interviewPage, mountInterview, questions } from './interview.mjs';
 import { osQuestions } from './os-curriculum.mjs';
 const illustratedTrack = track => track.id === 'cpp' || track.id === 'os';
+const smallFilm = window.matchMedia('(max-width: 760px)');
 
 let activeProgram;
 let playground;
@@ -225,7 +225,13 @@ function chapterPage(track, module) {
     <div class="lesson-list">
       ${module.lessons.map(item => {
         const topic = findLesson(item.id);
-        return `<a href="${topicHref(topic)}"><span class="lesson-list-index">${lessonNumber(topic)}</span><span><strong>${topic.title}</strong><small>${topic.intro}</small></span><span class="go">${icon(completed.has(topic.id) ? 'check' : 'arrow', 18)}</span></a>`;
+        const links = illustratedTrack(track) ? `<nav class="chapter-stories" aria-label="Worked stories for ${escape(topic.title)}">
+          ${topic.concepts.map(([name], i) => {
+            const {guide} = illustratedConcept(topic,i);
+            return `<a href="${topicHref(topic)}/${i+1}">${icon('play',15)}<span><b>${escape(name)}</b><small>${escape(guide.story)}</small></span></a>`;
+          }).join('')}
+        </nav>` : '';
+        return `<div class="chapter-lesson"><a href="${topicHref(topic)}"><span class="lesson-list-index">${lessonNumber(topic)}</span><span><strong>${topic.title}</strong><small>${topic.intro}</small></span><span class="go">${icon(completed.has(topic.id) ? 'check' : 'arrow', 18)}</span></a>${links}</div>`;
       }).join('')}
     </div>
   </div>`;
@@ -235,17 +241,16 @@ function diagram(topic) {
   return `<section class="panel diagram" aria-label="Concept diagram"><div class="panel-head"><span>${icon('branch', 18)} Concept diagram</span></div><ol class="blocks">${topic.flow.map((label, index) => `<li><span class="block-index">${twoDigits(index + 1)}</span><span>${label}</span></li>`).join('')}</ol></section>`;
 }
 
-function conceptInfographic(topic, index) {
-  if (!illustratedTrack(topic.track)) return '';
+function conceptInfographic(topic, index, guide) {
   const name = topic.concepts[index][0];
   const asset = './infographics/' + topic.id + '-' + (index + 1);
   const revision = '?v=concept-scenes-v2';
   return `<figure class="concept-infographic">
-    <figcaption><span>${icon('layers',17)} Illustrated worked example</span><span>Follow the arrows, decisions, and results</span></figcaption>
+    <figcaption><span>${icon('layers',17)} Illustrated worked example</span><span>${escape(guide.diagram.title)}</span></figcaption>
     <a class="infographic-image" href="${asset}.svg${revision}" target="_blank" rel="noopener" aria-label="Open full-size visual guide: ${escape(name)}">
       <picture>
         <source media="(max-width: 760px)" srcset="${asset}-mobile.svg${revision}">
-        <img src="${asset}.svg${revision}" alt="${escape(name)}: a separate worked scenario with a concept-specific diagram, labeled arrows, detailed steps, and concrete results" loading="lazy" decoding="async">
+        <img src="${asset}.svg${revision}" alt="${escape(guide.diagram.title)}. ${escape(guide.goal)}" loading="lazy" decoding="async">
       </picture>
     </a>
     <div class="infographic-actions">
@@ -254,6 +259,32 @@ function conceptInfographic(topic, index) {
       <a href="${asset}-mobile.svg${revision}" download>Download phone version</a>
     </div>
   </figure>`;
+}
+
+function prediction(topic, index) {
+  const question = checkpoints[topic.id];
+  if (question?.concept !== index+1) return '';
+  return `<fieldset class="story-prediction"><legend>Predict what happens</legend>
+    <p>${escape(question.question)}</p><div class="prediction-options">${question.choices.map((choice,n) =>
+      `<button type="button" class="prediction-choice" data-choice="${n}" aria-pressed="false">${escape(choice)}</button>`
+    ).join('')}</div>
+    <p class="prediction-feedback" role="status" aria-live="polite"></p>
+  </fieldset>`;
+}
+
+function storyPreview(topic, index, guide, model) {
+  const base = `./films/${topic.id}-${index+1}`;
+  return `<figure class="concept-figure story-preview" data-film-index="${index}">
+    <figcaption><strong>${escape(guide.story)}</strong><span>${escape(guide.situation)}</span></figcaption>
+    <div class="graph-poster">${filmFrame(topic,index,guide,model,0,{mobile:smallFilm.matches})}</div>
+    <img class="story-animation" data-base="${base}" hidden alt="Animation of ${escape(guide.story)}. A step-by-step transcript follows.">
+    <div class="figure-actions"><button type="button" class="preview-motion" aria-pressed="false">Play animation</button>
+      <button type="button" class="watch-link" data-watch="${index}">${icon('play',14)} Explore step by step</button><a href="${base}.gif" download>Download GIF</a></div>
+  </figure>
+  <details class="worked-example"><summary>Read the steps for ${escape(guide.story)}</summary><ol>${guide.steps.map(step =>
+    `<li><strong>${escape(step.title)}</strong><p>${escape(step.text)}</p><p class="step-result">${escape(step.result)}</p></li>`
+  ).join('')}</ol><p><strong>What this shows</strong> ${escape(guide.takeaway)}</p></details>
+  ${prediction(topic,index)}`;
 }
 
 function conceptExplanation(topic, explanation) {
@@ -273,7 +304,7 @@ function lessonPage(topic) {
   const story = stories[topic.id];
   const reading = handbookNotes[topic.id];
   const introduction = `<div class="lesson-kicker"><span class="eyebrow">LESSON ${lessonNumber(topic)}</span>${difficulty(module.level)}</div>
-    <h1>${topic.title}</h1><p class="lead">${escape(story?.setup || topic.intro)}</p>`;
+    <h1>${topic.title}</h1><p class="lead">${escape(topic.intro)}</p>`;
   return `<div class="page lesson-page">
     <header class="story-intro lesson-copy">${introduction}
       <div class="jump-links"><a href="#example" data-anchor="example">${icon('code',15)} Edit &amp; run code</a>${story ? '<a href="#walkthrough" data-anchor="walkthrough">Guided animation</a>' : ''}<a href="#concepts" data-anchor="concepts">All concepts</a></div>
@@ -292,19 +323,14 @@ function lessonPage(topic) {
         <section class="concept-section ${illustratedTrack(track) ? 'cpp-visual-concepts' : ''}" id="concepts">
           <h2>Core concepts</h2>
           ${topic.concepts.map(([name, explanation], i) => {
-            const scene = story?.scenes[i];
-            const asset = `./diagrams/${topic.id}-${i+1}.svg`;
+            const film = illustratedTrack(track) ? illustratedConcept(topic,i) : null;
             const source=conceptProgram(topic,i);
             const exampleHref=topicHref(topic)+'/'+(i+1)+'/code';
-            return `<div class="concept"><h3><a data-code-route href="${exampleHref}">${escape(name)}</a></h3>${conceptInfographic(topic,i)}${conceptExplanation(topic, explanation)}
+            return `<div class="concept"><h3><a data-code-route href="${exampleHref}">${escape(name)}</a></h3>${conceptExplanation(topic, explanation)}
+              ${film ? storyPreview(topic,i,film.guide,film.model) : ''}
+              ${film ? conceptInfographic(topic,i,film.guide) : ''}
               <div class="concept-code-links"><a class="open-example" data-code-route href="${exampleHref}">${icon('code',15)} Edit &amp; run this concept</a></div>
               <details class="inline-source"><summary>Show C++ code</summary><pre><code>${highlight(source.code)}</code></pre></details>
-              ${scene ? `<p class="use-case"><strong>Why use it?</strong> ${escape(purposes[topic.id][i])}</p>
-                <figure class="concept-figure"><figcaption>${escape(scene.title)}</figcaption>
-                  <div class="graph-poster">${hasFilm(topic.id,i) ? filmSvg(topic.id,i,scene,{step:0,prefix:'card-'+topic.id+'-'+i}) : responsiveGraph(scene,0,boards[topic.id][i])}</div><img data-src="${asset}" hidden alt="Animated steps for ${escape(scene.title)}"/>
-                  <div class="figure-actions"><button type="button" class="preview-motion" aria-pressed="false">Play animation</button><a href="${asset.replace('.svg','.gif')}" download>Download GIF</a></div></figure>
-                <details class="worked-example"><summary>${escape(scene.title)}</summary><ol>${scene.steps.map(([action, value, text]) => `<li><strong>${escape(action)}</strong> <code>${escape(value)}</code><p>${escape(text)}</p></li>`).join('')}</ol></details>
-                <button type="button" class="watch-link" data-watch="${i}">${icon('play', 14)} Watch this example</button>` : ''}
             </div>`;
           }).join('')}
         </section>
@@ -562,19 +588,41 @@ document.addEventListener('click', async event => {
     const figure = preview.closest('figure');
     const active = preview.getAttribute('aria-pressed') === 'true';
     figure.querySelector('.graph-poster').hidden = !active;
-    const image = figure.querySelector('img');
-    if (!active) image.src = matchMedia('(max-width: 640px)').matches ? image.dataset.src.replace('.svg','-mobile.svg') : image.dataset.src;
+    const image = figure.querySelector('.story-animation');
+    if (!active) image.src = image.dataset.base + (smallFilm.matches ? '-mobile.svg' : '.svg');
     else image.removeAttribute('src');
     image.hidden = active;
     preview.setAttribute('aria-pressed', String(!active));
     preview.textContent = active ? 'Play animation' : 'Stop animation';
   }
+  const choice = event.target.closest('.prediction-choice');
+  if (choice && current.topic) {
+    const quiz = checkpoints[current.topic.id];
+    const panel = choice.closest('.story-prediction');
+    const correct = Number(choice.dataset.choice) === quiz.answer;
+    for (const option of panel.querySelectorAll('.prediction-choice')) {
+      option.setAttribute('aria-pressed', String(option === choice));
+      option.classList.toggle('correct-choice', option === choice && correct);
+    }
+    const feedback = panel.querySelector('.prediction-feedback');
+    feedback.textContent = correct ? 'Correct. ' + quiz.why : 'Try again. ' + quiz.why;
+  }
   const watch = event.target.closest('[data-watch]');
   if (watch && walkthrough) {
-    walkthrough.choose(Number(watch.dataset.watch));
+    walkthrough.chooseStory(Number(watch.dataset.watch));
     const player = document.querySelector('#walkthrough');
     player.focus({ preventScroll: true });
     player.scrollIntoView({ block: 'start' });
+  }
+});
+
+smallFilm.addEventListener('change', () => {
+  for (const figure of main.querySelectorAll('.story-preview')) {
+    const index = Number(figure.dataset.filmIndex);
+    const {guide,model} = illustratedConcept(current.topic,index);
+    figure.querySelector('.graph-poster').innerHTML = filmFrame(current.topic,index,guide,model,0,{mobile:smallFilm.matches});
+    const image = figure.querySelector('.story-animation');
+    if (!image.hidden) image.src = image.dataset.base + (smallFilm.matches ? '-mobile.svg' : '.svg');
   }
 });
 

@@ -1,0 +1,99 @@
+.chapter-lesson + .chapter-lesson { border-top: 1px solid var(--border); }
+.chapter-stories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 8px;
+  padding: 0 16px 16px 64px;
+}
+.lesson-list .chapter-stories a {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.chapter-stories svg { flex: none; margin-top: 3px; color: #88d8cb; }
+.chapter-stories b { font-weight: 600; font-size: 14px; }
+.lesson-list .chapter-stories small { font-size: 13px; line-height: 1.45; }
+
+.concept .story-preview {
+  margin: 1.35rem 0 .7rem;
+  padding: 0;
+  overflow: hidden;
+}
+.story-preview figcaption { display: grid; gap: .45rem; padding: 1rem; }
+.story-preview figcaption strong { color: #e3f6ee; font-size: 1.05rem; }
+.story-preview figcaption span {
+  max-width: 78ch;
+  color: #c7d4e1;
+  font-size: .93rem;
+  line-height: 1.55;
+  font-weight: 400;
+}
+.story-preview .graph-poster svg, .story-preview .story-animation {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.story-preview .figure-actions {
+  justify-content: flex-start;
+  gap: .55rem;
+  padding: .7rem 1rem;
+}
+.story-preview .figure-actions :is(button,a) {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 40px;
+  margin: 0;
+  padding: .4rem .7rem;
+  font-size: .85rem;
+}
+.story-preview .figure-actions a { text-decoration: underline; }
+.worked-example .step-result { color: #9ddccf; }
+.story-prediction {
+  min-inline-size: 0;
+  margin: 1.25rem 0;
+  padding: .65rem 1rem 1rem;
+  border: 1px solid #52636c;
+  border-radius: 9px;
+  background: #17232b;
+}
+.story-prediction legend {
+  padding: 0 .4rem;
+  font-weight: 650;
+  color: #e4eeda;
+}
+.story-prediction p { margin: .4rem 0 .8rem; }
+.prediction-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+.prediction-choice {
+  max-width: 100%;
+  min-height: 40px;
+  padding: .55rem .8rem;
+  border: 1px solid #536b7a;
+  border-radius: 6px;
+  background: #1e303c;
+  color: #eef6ff;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.prediction-choice:hover { background: #2b4050; }
+.prediction-choice[aria-pressed="true"] { border-color: #f3c275; }
+.prediction-choice.correct-choice { border-color: #81d6ae; }
+.story-prediction .prediction-feedback { margin: .8rem 0 0; }
+.story-prediction .prediction-feedback:empty { margin: 0; }
+
+@media (max-width: 760px) {
+  .chapter-stories { padding: 0 10px 12px; }
+  .story-preview figcaption { padding: .75rem; }
+  .story-preview .figure-actions { padding: .5rem; }
+  .story-preview .figure-actions :is(button,a), .prediction-choice { min-height: 44px; }
+}
+
+/* The step controls give reduced-motion readers every illustrated state. */
+@media (prefers-reduced-motion: reduce) {
+  .story-preview .preview-motion { display: none; }
+}

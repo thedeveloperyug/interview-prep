@@ -1,5 +1,9 @@
 import { escape, icon } from './ui.mjs';
 import { hasFilm, filmSvg } from './scene-films.mjs';
+import { illustratedConcept } from './concept-films/index.mjs';
+import terms from './concept-films/lesson-terms.mjs';
+import { filmFrame } from './concept-films/render.mjs';
+import { traceMarkup, mountTrace } from './concept-films/trace.mjs';
 import { responsiveGraph } from './concept-graph.mjs';
 import { purposes } from './stories/purposes.mjs';
 import { stories } from './stories/index.mjs';
@@ -160,8 +164,12 @@ export function walkthroughMarkup(topic) {
     <header class="walk-head"><div><span class="walk-label">${icon('flask', 15)} Guided example</span><h2>${escape(story.title)}</h2></div>
       <label>Choose a concept<select class="scene-select">${topic.concepts.map(([name], i) => `<option value="${i}">${escape(name)}</option>`).join('')}</select></label>
     </header>
+    <div class="walk-mode-bar"><div class="walk-modes" role="group" aria-label="Walkthrough view">
+      <button type="button" class="walk-mode-story" aria-pressed="true">Everyday example</button>
+      <button type="button" class="walk-mode-tech" aria-pressed="false">Inside the computer</button>
+    </div><p class="story-setup"></p></div>
     ${topic.id === 'threads' ? '<div class="schedule-controls"><label>Available CPU cores <select class="core-select"><option value="1">1 core</option><option value="2">2 cores</option></select></label><span class="core-note"></span></div>' : ''}
-    <div class="walk-body"><div class="walk-stage"><div class="step-graph"></div><div class="walk-canvas"></div></div>
+    <div class="walk-body"><div class="walk-stage"><div class="concept-movie"></div><div class="step-graph" hidden></div><div class="walk-canvas" hidden></div></div>
       <div class="walk-explanation" aria-live="polite" aria-atomic="true"><small class="scene-title"></small><h3 class="step-title"></h3><code class="step-value"></code><p class="step-detail"></p><p class="step-purpose"></p></div>
     </div>
     <div class="walk-footer"><div class="walk-buttons">
@@ -171,11 +179,29 @@ export function walkthroughMarkup(topic) {
       <span class="frame-count"></span></div>
       <a class="guided-code-link">Edit this concept’s code</a><a class="save-concept" download>Download concept GIF</a><a class="gif-download" hidden download>Detailed walkthrough GIF</a><div class="frame-rail" aria-label="Walkthrough steps"></div>
     </div>
+    <details class="walk-terms"><summary>New to this lesson? Learn the terms</summary>
+      <dl>${terms[topic.id].map(([term, meaning]) => `<div><dt>${escape(term)}</dt><dd>${escape(meaning)}</dd></div>`).join('')}</dl>
+    </details>
+    ${traceMarkup()}
   </section>`;
 }
 
 export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) {
-  const scenes = stories[topic.id].scenes;
+  const technical = stories[topic.id];
+  const examples = topic.concepts.map((_, i) => {
+    const { guide, model } = illustratedConcept(topic, i);
+    return { guide, model, title: guide.story, steps: guide.steps.map(s => [s.title, s.result, s.text]) };
+  });
+  const trace = mountTrace(panel.querySelector('.trace-details'));
+  const mobile = matchMedia('(max-width: 640px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const movie = panel.querySelector('.concept-movie');
+  const canvas = panel.querySelector('.walk-canvas');
+  const graph = panel.querySelector('.step-graph');
+  const storyButton = panel.querySelector('.walk-mode-story');
+  const techButton = panel.querySelector('.walk-mode-tech');
+  let scenes = examples;
+  const inStory = () => scenes === examples;
   const select = panel.querySelector('.scene-select');
   const play = panel.querySelector('.play-walk');
   const previous = panel.querySelector('.prev-walk');
@@ -198,26 +224,33 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
   function paint(animate = true) {
     const scene = scenes[concept];
     const [action, value, detail] = scene.steps[index];
-    const model = boards[topic.id][concept];
-    const canvas = panel.querySelector('.walk-canvas');
-    const cores = Number(coreSelect?.value || 1);
-    let diagram;
-    if (!model) diagram = processDiagram(index, cores);
-    else if (topic.id === 'arrays' && concept === 0) diagram = arrayDiagram(index);
-    else if (topic.id === 'sequences' && concept === 0) diagram = vectorDiagram(index);
-    else if (topic.id === 'memory-layout' && concept === 1) diagram = stackDiagram(index);
-    else diagram = boardDiagram(model, index);
-    panel.querySelector('.step-graph').innerHTML = hasFilm(topic.id,concept)
-      ? filmSvg(topic.id,concept,scene,{step:index,animate:animate && !matchMedia('(prefers-reduced-motion: reduce)').matches,prefix:'guided-'+topic.id+'-'+concept+'-'+index})
-      : responsiveGraph(scene,index);
-    panel.querySelector('.step-purpose').textContent = purposes[topic.id][concept];
-    paintSnapshot(canvas, diagram, animate);
-    if (coreSelect) {
-      panel.querySelector('.schedule-controls').hidden = Boolean(model);
-      panel.querySelector('.core-note').textContent = cores === 1 ? 'Runnable threads take turns on the core.' : 'Two threads can execute in the same time slice.';
-      if (!model && animate) animateThreadEvent(canvas, index);
+    if (inStory()) {
+      movie.innerHTML = filmFrame(topic, concept, scene.guide, scene.model, index, {
+        mobile: mobile.matches, motion: animate && !reducedMotion.matches,
+      });
+    } else {
+      const model = boards[topic.id][concept];
+      const cores = Number(coreSelect?.value || 1);
+      let diagram;
+      if (!model) diagram = processDiagram(index, cores);
+      else if (topic.id === 'arrays' && concept === 0) diagram = arrayDiagram(index);
+      else if (topic.id === 'sequences' && concept === 0) diagram = vectorDiagram(index);
+      else if (topic.id === 'memory-layout' && concept === 1) diagram = stackDiagram(index);
+      else diagram = boardDiagram(model, index);
+      graph.innerHTML = hasFilm(topic.id,concept)
+        ? filmSvg(topic.id,concept,scene,{step:index,animate:animate && !matchMedia('(prefers-reduced-motion: reduce)').matches,prefix:'guided-'+topic.id+'-'+concept+'-'+index})
+        : responsiveGraph(scene,index);
+      paintSnapshot(canvas, diagram, animate);
+      if (coreSelect) {
+        panel.querySelector('.core-note').textContent = cores === 1 ? 'Runnable threads take turns on the core.' : 'Two threads can execute in the same time slice.';
+        if (!model && animate) animateThreadEvent(canvas, index);
+      }
     }
-    panel.querySelector('.scene-title').textContent = scene.title;
+    const isLast = index === scene.steps.length - 1;
+    panel.querySelector('.step-purpose').textContent = inStory()
+      ? (isLast ? scene.guide.takeaway : '')
+      : purposes[topic.id][concept];
+    panel.querySelector('.scene-title').textContent = topic.concepts[concept][0];
     panel.querySelector('.step-title').textContent = action;
     panel.querySelector('.step-value').textContent = value;
     panel.querySelector('.step-detail').textContent = detail;
@@ -227,14 +260,25 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
     Array.from(rail.children).forEach((button, i) => button.setAttribute('aria-current', i === index ? 'step' : 'false'));
     if (!timer) stop();
   }
-  function choose(i) {
+  function choose(i, notify = true) {
+    if (notify) onConceptChange(i);
     concept = i;
-    onConceptChange(i);
+    const { guide } = examples[i];
+    const story = inStory();
+    panel.dataset.view = story ? 'story' : 'technical';
+    panel.querySelector('.walk-head h2').textContent = story ? guide.story : technical.scenes[i].title;
+    panel.querySelector('.story-setup').textContent = story ? guide.situation + ' ' + guide.goal : technical.setup;
+    storyButton.setAttribute('aria-pressed', String(story));
+    techButton.setAttribute('aria-pressed', String(!story));
+    movie.hidden = !story;
+    graph.hidden = canvas.hidden = story;
+    if (coreSelect) panel.querySelector('.schedule-controls').hidden = story || Boolean(boards[topic.id][i]);
+    trace.choose(guide);
     panel.querySelector('.guided-code-link').href = '#/'+topic.track.id+'/lesson/'+topic.id+'/'+(i+1)+'/code';
-    panel.querySelector('.save-concept').href = './diagrams/'+topic.id+'-'+(i+1)+'.gif';
+    panel.querySelector('.save-concept').href = (story ? './films/' : './diagrams/') + topic.id+'-'+(i+1)+'.gif';
     const gif = gifScenes[topic.id];
     const download = panel.querySelector('.gif-download');
-    download.hidden = !gif || gif[0] !== i;
+    download.hidden = story || !gif || gif[0] !== i;
     if (!download.hidden) download.href = './assets/' + gif[1] + '.gif';
     index = 0;
     timeLeft = undefined;
@@ -246,7 +290,7 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
   function advance() {
     // Base dwell time on the caption length, leaving time to read each frame.
     const words = scenes[concept].steps[index][2].split(/\s+/).length;
-    const duration = timeLeft ?? Math.max(2800, words * 235);
+    const duration = timeLeft ?? Math.max(3600, words * 250);
     timeLeft = undefined;
     deadline = performance.now() + duration;
     panel.style.setProperty('--frame-duration', duration + 'ms');
@@ -262,9 +306,15 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
     play.setAttribute('aria-pressed', 'true');
   }
   play.onclick = () => {
-    if (timer) { timeLeft = Math.max(0, deadline - performance.now()); stop(); return; }
-    if (index === scenes[concept].steps.length - 1) { index = 0; paint(); }
-    timeLeft ??= 1800;
+    if (timer) {
+      timeLeft = Math.max(0, deadline - performance.now());
+      panel.querySelectorAll('.walk-stage svg').forEach(svg => svg.pauseAnimations());
+      stop();
+      return;
+    }
+    if (index === scenes[concept].steps.length - 1) index = 0;
+    if (timeLeft == null) paint();
+    else panel.querySelectorAll('.walk-stage svg').forEach(svg => svg.unpauseAnimations());
     advance();
   };
   function seek(i) { stop(); timeLeft = undefined; index = i; paint(); }
@@ -276,11 +326,28 @@ export function mountWalkthrough(panel, topic, initialConcept, onConceptChange) 
   };
   if (coreSelect) coreSelect.onchange = () => { stop(); paint(false); };
   select.onchange = () => choose(Number(select.value));
-  const onVisibility = () => { if (document.hidden) stop(); };
+  function changeView(view) {
+    if (scenes === view) return;
+    scenes = view;
+    choose(concept, false);
+  }
+  storyButton.onclick = () => changeView(examples);
+  techButton.onclick = () => changeView(technical.scenes);
+  const onLayout = () => { if (inStory()) paint(false); };
+  const onVisibility = () => { if (document.hidden && timer) play.click(); };
   document.addEventListener('visibilitychange', onVisibility);
+  mobile.addEventListener('change', onLayout);
+  reducedMotion.addEventListener('change', onLayout);
   choose(initialConcept);
   return {
     choose,
-    destroy() { stop(); document.removeEventListener('visibilitychange', onVisibility); },
+    chooseStory(i) { scenes = examples; choose(i); },
+    destroy() {
+      stop();
+      trace.destroy();
+      mobile.removeEventListener('change', onLayout);
+      reducedMotion.removeEventListener('change', onLayout);
+      document.removeEventListener('visibilitychange', onVisibility);
+    },
   };
 }

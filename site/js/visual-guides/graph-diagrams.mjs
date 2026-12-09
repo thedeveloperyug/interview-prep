@@ -75,7 +75,7 @@ function drawNode(item) {
     top += plan.lines.length * plan.leading + 7;
     if (plan.detail.length) out += text(plan.detail, x + w / 2, top + plan.detailSize, plan.detailSize, ink, 500, { anchor: 'middle', leading: plan.detailLeading });
   }
-  return `<g data-graph-node="${escape(item.id)}" data-node-box="${[x, y, w, h].map(round).join(' ')}">${out}</g>`;
+  return `<g data-trace-index="${item.order}" data-graph-node="${escape(item.id)}" data-node-box="${[x, y, w, h].map(round).join(' ')}">${out}</g>`;
 }
 
 function splitRow(items, width, mobile) {
@@ -208,7 +208,7 @@ function drawLegend(d, entries, width, y, mobile) {
 function renderGraph(d, logicalRows, width, mobile) {
   const layout = placeRows(logicalRows, d.edges, width, mobile), arrows = drawEdges(d, layout, width, mobile);
   let out = arrows.markup;
-  for (const item of Object.values(layout.placed)) out += drawNode(item);
+  for (const node of d.nodes) out += drawNode(layout.placed[node.id]);
   const legend = drawLegend(d, arrows.legend, width, layout.height - 27, mobile);
   out += legend.markup;
   return { markup: out, height: Math.ceil(layout.height - 27 + legend.height + 5) };

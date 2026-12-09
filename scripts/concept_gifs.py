@@ -1,5 +1,7 @@
 """Render the authored SVG frames in a Pages build as downloadable animated GIFs."""
+from concurrent.futures import ProcessPoolExecutor
 from io import BytesIO
+from os import cpu_count
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -35,9 +37,10 @@ def export(path):
 
 
 if __name__ == "__main__":
-    sources = sorted(p for p in Path("dist/diagrams").glob("*.svg") if not p.stem.endswith("-mobile"))
-    if not sources:
-        raise SystemExit("Build the site before exporting the diagrams.")
-    for source in sources:
-        export(source)
-    print(f"Exported {len(sources)} concept GIFs.")
+    for directory in ("diagrams", "films"):
+        sources = sorted(p for p in (Path("dist") / directory).glob("*.svg") if not p.stem.endswith("-mobile"))
+        if not sources:
+            raise SystemExit("Build the site before exporting " + directory)
+        with ProcessPoolExecutor(max_workers=min(4, cpu_count() or 1)) as pool:
+            list(pool.map(export, sources))
+        print(f"Exported {len(sources)} animated GIFs in {directory}.", flush=True)

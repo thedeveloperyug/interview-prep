@@ -67,12 +67,13 @@ function pipeline(d, w, mobile) {
     } else out += pathArrow(`M${a.x + cw / 2} ${a.y + a.h + 3}V${b.y - 9}`, p(i).ink, false, 4);
   }
   placed.forEach((q, i) => {
-    out += node(q.s, q.x, q.y, cw, q.h, i, mobile);
+    out += `<g data-trace-index="${i}">` + node(q.s, q.x, q.y, cw, q.h, i, mobile);
     out += circle(q.x + 17, q.y + 2, 16, p(i).ink) + text(i + 1, q.x + 17, q.y + 8, 17, '#fff', 800, { anchor: 'middle' });
     if (q.valueLines.length) {
       const vh = q.valueLines.length * 27 + 12, vy = q.y + q.h - vh - 10;
       out += rect(q.x + 10, vy, cw - 20, vh, '#fff', p(i).line, 8) + text(q.valueLines, q.x + cw / 2, vy + 24, detailSize(mobile), p(i).ink, 750, { anchor: 'middle', leading: 27 });
     }
+    out += '</g>';
   });
   y = rowY.at(-1) + rowH.at(-1) + 24;
   if (d.output) { const b = banner(d.output, w, p(2), mobile, 'RESULT'); out += group(b.markup, 0, y); y += b.height; }
@@ -94,7 +95,7 @@ function sequence(d, w, mobile) {
     const labelH = lines.length * 27, arrowY = y + labelH + 12;
     let labelX = self ? (e.from === actors.length - 1 ? a - 50 : a + 50) : (a + b) / 2;
     labelX = Math.max(available / 2 + 7, Math.min(w - available / 2 - 7, labelX));
-    events += rect(labelX - Math.min(w - 24, available) / 2, y - 6, Math.min(w - 24, available), labelH + 9, '#fff', 'none', 6);
+    events += `<g data-trace-index="${i}">` + rect(labelX - Math.min(w - 24, available) / 2, y - 6, Math.min(w - 24, available), labelH + 9, '#fff', 'none', 6);
     events += text(lines, labelX, y + 17, mobile ? 21 : 20, p(e.from).ink, 700, { anchor: 'middle', leading: 27 });
     if (self) {
       const dx = e.from === actors.length - 1 ? -37 : 37;
@@ -121,6 +122,7 @@ function sequence(d, w, mobile) {
       if (status.length) events += text(status, sx + sw / 2, slotY + 56, mobile ? 19 : 17, muted, 550, { anchor: 'middle', leading: 24 });
       y += sh + 24;
     }
+    events += '</g>';
     rows.push(y);
   }
   actors.forEach((a, i) => {
@@ -147,7 +149,7 @@ function memory(d, w, mobile) {
     const cellH = Math.max(47, ...rendered.map(a => a.lines.length * 26 + 13));
     const rowH = cellH + Math.max(...rendered.map(a => a.labels.length)) * 22 + 16;
     const h = headH + Math.ceil(c.cells.length / cols) * rowH + 16;
-    out += rect(0, y, bodyW, h, p(i).pale, p(i).line, 14);
+    out += `<g data-trace-index="${i}">` + rect(0, y, bodyW, h, p(i).pale, p(i).line, 14);
     out += text(names, 16, y + 29, size, p(i).ink, 750, { leading: 29 });
     if (address.length) out += text(address, 16, y + 29 + names.length * 29, mobile ? 20 : 18, muted, 500, { mono: true, leading: 25 });
     rendered.forEach(a => {
@@ -156,6 +158,7 @@ function memory(d, w, mobile) {
       out += text(a.lines, x + cw / 2, top + 27, mobile ? 21 : 19, ink, 700, { anchor: 'middle', leading: 26 });
       out += text(a.labels, x + cw / 2, top + cellH + 21, mobile ? 17 : 16, muted, 550, { anchor: 'middle', leading: 22 });
     });
+    out += '</g>';
     placed.push({ y, h }); y += h + 25;
   });
   d.links.forEach((l, i) => {
@@ -193,10 +196,11 @@ function timeline(d, w, mobile) {
   });
   d.blocks.forEach((b, i) => {
     const color = labels.indexOf(b.label), bx = x(b.start) + 2, bw = x(b.end) - x(b.start) - 4, by = top + b.lane * rowH + 8;
-    out += rect(bx, by, Math.max(2, bw), 56, p(color).ink, 'none', 7);
+    out += `<g data-trace-index="${i}">` + rect(bx, by, Math.max(2, bw), 56, p(color).ink, 'none', 7);
     const full = measure(b.label, 19) <= bw - 10;
     const short = full ? b.label : String(labels.indexOf(b.label) + 1);
     if (bw > 18) out += text(short, bx + bw / 2, by + 35, full ? 19 : 17, '#fff', 750, { anchor: 'middle' });
+    out += '</g>';
   });
   let y = bottom + 34;
   out += text('Time → ' + (d.unit || 'time units'), w, y, mobile ? 21 : 19, muted, 650, { anchor: 'end' }); y += 28;
@@ -235,7 +239,7 @@ function comparison(d, w, mobile) {
   let out = '', y = 0;
   layouts.forEach((a, i) => {
     const x = mobile ? 0 : i * (cw + gap), top = mobile ? y : 0, h = mobile ? a.h : Math.max(...layouts.map(l => l.h));
-    out += rect(x, top, cw, h, p(i === 0 ? 0 : 2).pale, p(i === 0 ? 0 : 2).line, 16);
+    out += `<g data-trace-index="${i}">` + rect(x, top, cw, h, p(i === 0 ? 0 : 2).pale, p(i === 0 ? 0 : 2).line, 16);
     out += text(a.titles, x + 19, top + 36, mobile ? 25 : 24, p(i === 0 ? 0 : 2).ink, 800, { leading: 32 });
     let iy = top + a.headerH + 14;
     a.items.forEach((lines, j) => {
@@ -247,6 +251,7 @@ function comparison(d, w, mobile) {
     });
     const rh = a.result.length * 30 + 23, ry = top + h - rh - 12;
     out += rect(x + 12, ry, cw - 24, rh, '#fff', p(i === 0 ? 0 : 2).line, 10) + text(a.result, x + 19, ry + 29, mobile ? 23 : 21, p(i === 0 ? 0 : 2).ink, 750, { leading: 30 });
+    out += '</g>';
     y = top + h + (mobile ? gap : 0);
   });
   return { markup: out, height: y };
@@ -265,9 +270,10 @@ function cycle(d, w, mobile) {
   const centerW = mobile ? 120 : 160, center = wrap(d.center, centerW, mobile ? 20 : 21);
   out += circle(cx, cy, centerW / 2 + 13, '#fff', '#dae5f0') + text(center, cx, cy - (center.length - 1) * 14 + 7, mobile ? 20 : 21, navy, 750, { anchor: 'middle', leading: 28 });
   points.forEach((n, i) => {
-    out += rect(n.x - nw / 2, n.y - nh / 2, nw, nh, p(i).pale, p(i).line, 16);
+    out += `<g data-trace-index="${i}">` + rect(n.x - nw / 2, n.y - nh / 2, nw, nh, p(i).pale, p(i).line, 16);
     out += circle(n.x - nw / 2 + 13, n.y - nh / 2, 14, p(i).ink) + text(i + 1, n.x - nw / 2 + 13, n.y - nh / 2 + 5, 16, '#fff', 800, { anchor: 'middle' });
     out += text(lineSets[i], n.x, n.y - (lineSets[i].length - 1) * 13 + 7, mobile ? 21 : 20, p(i).ink, 750, { anchor: 'middle', leading: 26 });
+    out += '</g>';
   });
   let y = Math.max(cy + r + 14, ...points.map(n => n.y + nh / 2)) + 24;
   points.forEach((n, i) => {
@@ -291,7 +297,7 @@ function structure(d, w, mobile) {
     const row = parts.slice(r * cols, (r + 1) * cols), h = Math.max(...row.map(a => a.h));
     row.forEach((a, c) => {
       a.x = c * (cw + gutter); a.y = y; a.h = h;
-      out += rect(a.x, y, cw, h, p(a.i).pale, p(a.i).line, 16);
+      out += `<g data-trace-index="${a.i}">` + rect(a.x, y, cw, h, p(a.i).pale, p(a.i).line, 16);
       out += text(a.labels, a.x + 16, y + 33, mobile ? 24 : 22, p(a.i).ink, 750, { leading: 30 });
       let iy = y + 35 + a.labels.length * 30;
       a.items.forEach((lines, j) => {
@@ -299,6 +305,7 @@ function structure(d, w, mobile) {
         out += rect(a.x + 13, iy, cw - 26, sh, '#fff', p(a.i).line, 7) + text(lines, a.x + 23, iy + 25, mobile ? 22 : 20, ink, 550, { leading: 28 });
         iy += sh + 10;
       });
+      out += '</g>';
     }); y += h + 34;
   }
   d.links.forEach((l, i) => {

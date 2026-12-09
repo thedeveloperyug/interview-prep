@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { tracks } from '../site/js/curriculum.mjs';
 import { tradingLabs } from '../site/js/trading/catalog.mjs';
 
 function filesIn(folder) {
@@ -54,16 +55,32 @@ export function publishApplicationEntries() {
 
   function writeEntry(path, hash) {
     const root = '../'.repeat(path.split('/').length);
-    const url = root + '?v=' + release + '#/cpp/applications' + hash;
+    const url = root + '?v=' + release + '#/' + hash;
     mkdirSync('dist/' + path, { recursive: true });
     writeFileSync(
       'dist/' + path + '/index.html',
-      `<!doctype html><html lang="en"><meta charset="utf-8"><title>C++ Example Applications</title><script>location.replace(${JSON.stringify(url)})</script><a href="${url}">Open the C++ application</a></html>\n`,
+      `<!doctype html><html lang="en"><meta charset="utf-8"><title>Interview Prep</title><script>location.replace(${JSON.stringify(url)})</script><a href="${url}">Open the learning workspace</a></html>\n`,
     );
   }
-  writeEntry('applications', '');
+  writeEntry('applications', 'cpp/applications');
   for (const lab of tradingLabs) {
-    writeEntry('applications/' + lab.id, '/' + lab.id);
-    writeEntry('applications/' + lab.id + '/code', '/' + lab.id + '/code');
+    writeEntry('applications/' + lab.id, 'cpp/applications/' + lab.id);
+    writeEntry('applications/' + lab.id + '/code', 'cpp/applications/' + lab.id + '/code');
   }
+  for (const track of tracks.filter(t => ['cpp','os'].includes(t.id))) {
+    writeEntry(track.id, track.id);
+    for (const chapter of track.chapters) {
+      const chapterPath = track.id + '/chapter/' + chapter.id;
+      writeEntry(chapterPath, chapterPath);
+      for (const lesson of chapter.lessons) {
+        const lessonPath = track.id + '/lesson/' + lesson.id;
+        writeEntry(lessonPath, lessonPath);
+        for (const [i] of lesson.concepts.entries()) {
+          const target = lessonPath + '/' + (i+1);
+          writeEntry(target, target);
+        }
+      }
+    }
+  }
+
 }

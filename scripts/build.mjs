@@ -1,3 +1,4 @@
+import { buildTrackFilms } from './track-films.mjs';
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { lessons } from '../site/js/curriculum.mjs';
@@ -126,6 +127,7 @@ function copySite() {
 if (process.argv.includes('--infographics-only')) {
   copySite();
   generateInfographics();
+  buildTrackFilms(lessons);
   publishApplicationEntries();
   process.exit(0);
 }
@@ -151,6 +153,7 @@ if (nativeOnly) {
 
 copySite();
 generateInfographics();
+buildTrackFilms(lessons);
 mkdirSync('dist/diagrams', { recursive: true });
 for (const [id, story] of Object.entries(stories)) {
   story.scenes.forEach((scene, i) => {
